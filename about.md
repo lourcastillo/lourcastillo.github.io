@@ -1,23 +1,26 @@
 ---
-layout: post
+layout: page
 permalink: /about/index.html
 title: About me
-description: Highly motivated Quality Assurance Engineer with 5+ years of experience and a passionate bug hunter. Concerned about delivering fluent communication, speak sincerely and confidently with the Software Delivery Team. The most important thing is generating value for the business preventing production issues with the best value and quality for the product. Community volunteer and Mozilla Representative in Chile.
-comments: true
-tags: [about, Jekyll, theme, responsive]
+description: "Quality engineer, passionate bug hunter and former Mozilla volunteer."
 image:
   feature: aboutllca.jpg
 ---
-### Hi, I'm Lourdes Castillo and you can find me around the web:
-- Networking to share updates on <a href="https://www.linkedin.com/in/lourcastillo/">Linkedin</a> 💼
-- Twitter <a href="https://www.twitter.com/lourcastle"> lourcastle</a> 💬
-- Instagram <a href="https://www.instagram.com/lourcastillo"> lourcastillo</a> 🎀
-- Sharing some mozillians news <a href="https://discourse.mozilla.org/u/lourcastillo/summary">Discourse</a> 🔭
+![Lour Castillo smiling, on a coral and plum background](/images/aboutllca.jpg)
 
+Hi, I'm Lourdes Castillo, but you can call me Lour. I'm a computer engineer from Paraguay living in Santiago, Chile, with more than 11 years of experience in test automation, data validation and software development.
 
+I care about fluent communication and about speaking sincerely and confidently with the software delivery team. What matters most to me is generating value for the business: preventing production issues and giving the product the best quality we can.
 
+## Community
 
+I volunteered with the Mozilla communities in Chile and Paraguay. I'm also a past president of a Rotary Club in Chile and a Paul Harris Fellow.
 
+## Find me around the web
 
+- [LinkedIn](https://www.linkedin.com/in/lourcastillo/), for professional updates
+- [Instagram](https://www.instagram.com/lourcastillo/), for everyday life
+- [Twitter](https://twitter.com/lourcastle)
+- [Mozilla Discourse](https://discourse.mozilla.org/u/lourcastillo/summary), for Mozilla news
 
-
+Looking for my work? [See my portfolio](/portafolio/).

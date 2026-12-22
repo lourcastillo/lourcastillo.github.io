@@ -1,57 +1,19 @@
-{% include head.html %}
-
-<section class="article">
-
-{% if page.image.feature %}
-  <div class="overlay"></div>
-  {% if page.image.feature contains 'https://' | escape or page.image.feature contains 'http://' | escape %}
-  <div class="featured-image" style="background-image: url({{ page.image.feature }})"></div>
-  {% else %}
-  <div class="featured-image" style="background-image: url({{ site.url }}/images/{{ page.image.feature }})"></div>
-  {% endif %}
-{% else %}
-  <div class="overlay"></div>
-  <div class="featured-image" style="background-image: url({{ site.url }}/images/typewriter.jpg)"></div>
-{% endif %}
-
-
-      <article class="wrap post">
-        <header class="post-header">
-          <hgroup>
-            <h1>{{page.title}}</h1>
-            <p class="date">{{page.date | date: "%b %d, %Y" }}</p>
-            <p class="intro">{% if page.description %}{{ page.description }}{% else %}{{ page.tagline }}{% endif %}</p>
-          </hgroup>
-        </header>
-
-        {{ content }}
-
-      <a class="share" href="https://twitter.com/intent/tweet?text=&quot;{{ page.title }}&quot;%20{{ site.canonical }}{{ page.url }}%20via%20&#64;{{ site.owner.twitter }}" data-dnt="true">Share</a>
-      <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0];if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src="//platform.twitter.com/widgets.js";fjs.parentNode.insertBefore(js,fjs);}}(document,"script","twitter-wjs");</script>
-
-      {% if page.comments %}
-      <aside class="disqus">
-        <div id="disqus_thread"></div>
-        <script type="text/javascript">
-            /* * * CONFIGURATION VARIABLES: EDIT BEFORE PASTING INTO YOUR WEBPAGE * * */
-            var disqus_shortname = 'lourcastillo'; // required: replace example with your forum shortname
-
-            /* * * DON'T EDIT BELOW THIS LINE * * */
-            (function() {
-                var dsq = document.createElement('script'); dsq.type = 'text/javascript'; dsq.async = true;
-                dsq.src = '//' + disqus_shortname + '.disqus.com/embed.js';
-                (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(dsq);
-            })();
-        </script>
-        <noscript>Please enable JavaScript to view the <a href="http://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
-        <a href="http://disqus.com" class="dsq-brlink">comments powered by <span class="logo-disqus">Disqus</span></a>
-      </aside>
-      {% endif %}
-
-
-      </article>
-
-    </section>
-</div>
-
-{% include footer.html %}
+---
+layout: default
+---
+{% assign mins = content | number_of_words | divided_by: 200 | plus: 1 %}{% capture link %}{{ site.canonical }}{{ page.url }}{% endcapture %}
+<article>
+  <header class="page-top post-top">
+    <p class="meta"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time> · {{ mins }} min read</p>
+    <h1>{{ page.title }}</h1>
+    {% if page.description %}<p class="lead">{{ page.description }}</p>{% endif %}
+  </header>
+  {% if page.image.feature %}<img class="feature" src="{% if page.image.feature contains '://' %}{{ page.image.feature }}{% else %}{{ '/images/' | append: page.image.feature | relative_url }}{% endif %}" alt="">{% endif %}
+  <div class="prose">{{ content }}</div>
+  <p class="share">Share on <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ link | url_encode }}">LinkedIn</a> or <a href="https://twitter.com/intent/tweet?text={{ page.title | url_encode }}&amp;url={{ link | url_encode }}">Twitter</a></p>
+</article>
+<nav class="pager" aria-label="More articles">
+  {% if page.previous %}<a href="{{ page.previous.url | relative_url }}"><span>Older</span>{{ page.previous.title }}</a>{% endif %}
+  {% if page.next %}<a href="{{ page.next.url | relative_url }}"><span>Newer</span>{{ page.next.title }}</a>{% endif %}
+</nav>
+{% if page.comments %}<section class="comments"><button class="btn ghost" id="show-comments" type="button">Show comments</button><div id="disqus_thread"></div></section>{% endif %}
