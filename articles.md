@@ -1,6 +1,6 @@
 ---
-layout: home
+layout: post-index
 permalink: /articles/index.html
 title: "Articles"
-tags: [blog, qa, testing, chile, paraguay, us, usa, engineer, software]
+description: "Testing, community projects and personal notes."
 ---

@@ -1,7 +1,5 @@
 ---
 layout: home
-title: "Recent Posts"
-tags: [Jekyll, theme, responsive, blog, template]
-image:
-  feature: typewriter.jpg
+title: "Lour Castillo"
+description: "Lour Castillo is a computer engineer from Paraguay living in Chile. She writes about testing, community and life as a mom in tech."
 ---

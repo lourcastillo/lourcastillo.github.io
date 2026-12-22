@@ -1,13 +1,13 @@
-title:            lourcastillo
-tagline:          Just another blog
-description:      Bug hunter and Mozilla Volunteer
+title:            Lour Castillo
+tagline:          Notes on software quality, technology and community
+description:      "Software Quality Engineer, AI Domain Expert & Bug Hunter"
 canonical: https://lourcastillo.github.io
 
 # Owner/author information
 owner:
   name:           Lourdes Castillo
   avatar:         avatar.png
-  bio:            "Mozilla Rep & QA Engineer"
+  bio:            "Quality engineer and former Mozilla volunteer"
   email:          lourdeslcastilloa@gmail.com
   twitter:        lourcastle
   github:         lourcastillo
@@ -27,11 +27,15 @@ opengraph:
 # For external links add external: true
 links:
   - title: About
-    url: /about
-  - title: Github
+    url: /about/
+  - title: Articles
+    url: /articles/
+  - title: Portfolio
+    url: /portafolio/
+  - title: GitHub
     url: https://github.com/lourcastillo
     external: true
-  - title: Mozillachile
+  - title: Mozilla Chile
     url: https://mozillachile.cl/
     external: true
 
