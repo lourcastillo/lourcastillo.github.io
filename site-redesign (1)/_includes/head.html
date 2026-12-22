@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.url == '/' %}{{ site.title }} | {{ site.description }}{% else %}{{ page.title }} | {{ site.title }}{% endif %}</title>
+<meta name="description" content="{{ page.description | default: site.tagline | strip_html | strip_newlines | escape }}">
+<link rel="canonical" href="{{ site.canonical }}{{ page.url | replace: 'index.html', '' }}">
+{% include graphs.html %}
+<link href="{{ '/feed.xml' | relative_url }}" type="application/atom+xml" rel="alternate" title="{{ site.title }} feed">
+<link rel="icon" href="{{ '/images/avatar.png' | relative_url }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="w top-in">
+    <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/images/avatar.png' | relative_url }}" alt="" width="42" height="42">{{ site.title }}</a>
+    <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Main">
+      <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Home</a>
+      {% for link in site.links %}{% if link.external %}<a href="{{ link.url }}">{{ link.title }}<span aria-hidden="true"> ↗</span></a>
+      {% else %}<a href="{{ link.url | relative_url }}"{% if page.url contains link.url %} aria-current="page"{% endif %}>{{ link.title }}</a>
+      {% endif %}{% endfor %}
+    </nav>
+  </div>
+</header>
+<main id="main" class="w">
