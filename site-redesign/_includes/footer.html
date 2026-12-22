@@ -1,0 +1,18 @@
+</main>
+<footer class="foot">
+  <div class="w foot-in">
+    <p class="foot-big">Let's talk quality.</p>
+    <ul>
+      <li><a href="https://www.linkedin.com/in/lourcastillo/">LinkedIn</a></li>
+      <li><a href="https://github.com/{{ site.owner.github }}">GitHub</a></li>
+      <li><a href="https://www.instagram.com/{{ site.owner.instagram }}/">Instagram</a></li>
+      <li><a href="https://twitter.com/{{ site.owner.twitter }}">Twitter</a></li>
+      <li><a href="mailto:{{ site.owner.email }}">Email</a></li>
+      <li><a href="{{ '/feed.xml' | relative_url }}">Feed</a></li>
+    </ul>
+    <small>&copy; {{ site.time | date: '%Y' }} {{ site.owner.name }}. {{ site.owner.location }}.</small>
+  </div>
+</footer>
+<script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<article class="card">
+  {% if post.image.feature %}<img src="{{ '/images/' | append: post.image.feature | relative_url }}" alt="" loading="lazy">{% endif %}
+  <div>
+    <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%B %-d, %Y" }}</time>
+    <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
+    <p>{{ post.description }}</p>
+  </div>
+</article>
