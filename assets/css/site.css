@@ -135,3 +135,9 @@ article.ai p{color:var(--dark)}
 .foot a{color:var(--ink);font-weight:600}
 .foot small{color:var(--muted);font-size:.9rem}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Sticky header and back to top */
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg)}
+.to-top{display:inline-block;margin-bottom:22px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
