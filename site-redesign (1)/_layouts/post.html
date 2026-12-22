@@ -1,0 +1,19 @@
+---
+layout: default
+---
+{% assign mins = content | number_of_words | divided_by: 200 | plus: 1 %}{% capture link %}{{ site.canonical }}{{ page.url }}{% endcapture %}
+<article>
+  <header class="page-top post-top">
+    <p class="meta"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time> · {{ mins }} min read</p>
+    <h1>{{ page.title }}</h1>
+    {% if page.description %}<p class="lead">{{ page.description }}</p>{% endif %}
+  </header>
+  {% if page.image.feature %}<img class="feature" src="{% if page.image.feature contains '://' %}{{ page.image.feature }}{% else %}{{ '/images/' | append: page.image.feature | relative_url }}{% endif %}" alt="">{% endif %}
+  <div class="prose">{{ content }}</div>
+  <p class="share">Share on <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ link | url_encode }}">LinkedIn</a> or <a href="https://twitter.com/intent/tweet?text={{ page.title | url_encode }}&amp;url={{ link | url_encode }}">Twitter</a></p>
+</article>
+<nav class="pager" aria-label="More articles">
+  {% if page.previous %}<a href="{{ page.previous.url | relative_url }}"><span>Older</span>{{ page.previous.title }}</a>{% endif %}
+  {% if page.next %}<a href="{{ page.next.url | relative_url }}"><span>Newer</span>{{ page.next.title }}</a>{% endif %}
+</nav>
+{% if page.comments %}<section class="comments"><button class="btn ghost" id="show-comments" type="button">Show comments</button><div id="disqus_thread"></div></section>{% endif %}
