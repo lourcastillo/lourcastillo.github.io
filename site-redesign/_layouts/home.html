@@ -1,0 +1,23 @@
+---
+layout: default
+---
+<section class="hero">
+  <div>
+    <h1>Software Quality Engineer, AI Domain Expert &amp; Bug Hunter</h1>
+    <p class="strange">Think of me as the Doctor Strange of the project, serving as a "Sorcerer Supreme" to protect our architecture from unforeseen technical and mystical threats.</p>
+    <p class="lead">I'm Lour Castillo, a computer engineer from Paraguay living in Chile. I write here about testing, community and life as a mom in tech.</p>
+    <p class="btns"><a class="btn" href="{{ '/portafolio/' | relative_url }}">View portfolio</a><a class="btn ghost" href="{{ '/articles/' | relative_url }}">Read articles</a></p>
+  </div>
+  <div class="hunt" id="hunt">
+    <div class="hunt-top"><h2>Find the bug</h2><span id="hunt-n">1 of 3</span></div>
+    <p id="hunt-goal">This should return the average of a list. Pick the faulty line.</p>
+    <div class="code" id="hunt-code"><code>function average(nums) {</code><code>  if (!nums.length) return 0;</code><code>  let total = 0;</code><code>  for (let i = 0; i &lt;= nums.length; i++)</code><code>    total += nums[i];</code><code>  return total / nums.length;</code><code>}</code></div>
+    <p class="hunt-msg" id="hunt-msg" role="status"></p>
+    <button class="btn" id="hunt-next" type="button" hidden>Next bug</button>
+  </div>
+</section>
+<section class="block">
+  <div class="block-top"><h2>Recent articles</h2><a href="{{ '/articles/' | relative_url }}">All articles</a></div>
+  <div class="cards lead-cards">{% for post in site.posts limit:3 %}{% include card.html %}{% endfor %}</div>
+</section>
+<a class="band" href="{{ '/portafolio/' | relative_url }}"><span>11+ years in test automation, data validation and software development.</span><b>Open my portfolio →</b></a>
