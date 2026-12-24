@@ -1,0 +1,84 @@
+{% comment %}
+  Holiday greeting in a modal. It opens when someone arrives and on every reload.
+  To remove it after the holidays, delete the line that includes this file in _includes/footer.html
+{% endcomment %}
+<style>
+.hv-open{overflow:hidden}
+.hv{position:fixed;inset:0;margin:auto;padding:0;border:0;background:none;color:var(--ink);width:min(92vw,calc(88vh * 9 / 16));width:min(92vw,calc(88dvh * 9 / 16));height:fit-content;max-width:none;max-height:none;overflow:visible}
+.hv[open]{animation:hv-in .35s ease-out}
+.hv:focus,.hv:focus-visible{outline:none}
+.hv::backdrop{background:rgba(18,14,31,.9)}
+.hv-card{position:relative;aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:var(--tile);box-shadow:0 0 0 1px var(--line),0 24px 80px rgba(0,0,0,.55)}
+.hv video{display:block;width:100%;height:100%;object-fit:cover;cursor:pointer}
+.hv-b{position:absolute;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 17px;border:0;border-radius:99px;font:700 .95rem/1 var(--body);white-space:nowrap;background:var(--sun);color:var(--dark);cursor:pointer}
+.hv-b[hidden]{display:none}
+.hv-b:hover{background:#fff}
+.hv-close{top:14px;left:14px;background:var(--ink)}
+.hv-close:hover{background:var(--sun)}
+.hv-sound{top:14px;right:14px}
+.hv-play{top:50%;left:50%;transform:translate(-50%,-50%);min-height:54px;padding:0 26px;font-size:1.05rem}
+.hv-end .hv-play{top:auto;bottom:14px;left:14px;transform:none;min-height:44px;padding:0 17px;font-size:.95rem}
+@keyframes hv-in{from{opacity:0;transform:translateY(18px)}}
+@media(max-height:560px){.hv-card{border-radius:18px}.hv-b,.hv-end .hv-play{min-height:40px;padding:0 13px;font-size:.84rem}.hv-close{top:9px;left:9px}.hv-sound{top:auto;bottom:9px;right:9px}.hv-end .hv-play{bottom:58px;left:auto;right:9px}}
+@media(max-height:560px) and (min-width:600px){.hv-close{top:0;left:auto;right:calc(100% + 12px)}.hv-sound{top:0;bottom:auto;right:auto;left:calc(100% + 12px)}.hv-end .hv-play{top:52px;bottom:auto;right:auto;left:calc(100% + 12px)}}
+</style>
+<template id="hv-tpl">
+  <dialog class="hv" tabindex="-1" aria-label="Holiday greeting from Lour Castillo">
+    <div class="hv-card">
+      <video playsinline preload="auto" width="720" height="1280" src="{{ '/assets/holiday-greeting-2027.mp4' | relative_url }}" poster="{{ '/assets/holiday-greeting-2027.jpg' | relative_url }}" aria-label="Animated greeting in Spanish, from Paraguay to Chile: Merry Christmas and a successful 2027"></video>
+    </div>
+    <button class="hv-b hv-close" type="button"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Close</button>
+    <button class="hv-b hv-sound" type="button" hidden>Turn on sound</button>
+    <button class="hv-b hv-play" type="button" hidden>Play video</button>
+  </dialog>
+</template>
+<script>
+(function () {
+  var tpl = document.getElementById('hv-tpl');
+  if (!tpl || !window.HTMLDialogElement) return;
+
+  // Open on arrival and on every reload, but not while moving between pages of this site
+  var nav = performance.getEntriesByType('navigation')[0], type = nav ? nav.type : 'navigate';
+  var fromHere = document.referrer.indexOf(location.origin + '/') === 0;
+  if (type !== 'reload' && (fromHere || type === 'back_forward')) return;
+
+  document.body.appendChild(tpl.content.cloneNode(true));
+  var d = document.querySelector('.hv'), v = d.querySelector('video');
+  var sound = d.querySelector('.hv-sound'), play = d.querySelector('.hv-play');
+  var root = document.documentElement, started = false, heard = false;
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+
+  function paint() {
+    sound.hidden = !started;
+    sound.textContent = v.muted ? 'Turn on sound' : 'Turn off sound';
+    play.hidden = !v.paused;
+    play.textContent = v.ended ? 'Watch again' : 'Play video';
+    d.classList.toggle('hv-end', v.ended);
+  }
+  function toggle() {
+    if (!v.paused) { v.pause(); return; }
+    if (!started) { v.muted = false; heard = true; }
+    v.play().catch(paint);
+  }
+  ['play', 'pause', 'ended', 'volumechange'].forEach(function (e) { v.addEventListener(e, paint); });
+  v.addEventListener('playing', function () { started = true; paint(); });
+  v.addEventListener('error', function () { d.close(); }); // if the video can't load, don't block the page
+  v.addEventListener('click', toggle);
+  play.addEventListener('click', toggle);
+  sound.addEventListener('click', function () {
+    v.muted = !v.muted;
+    if (!v.muted && !heard) { heard = true; if (v.currentTime < 8) v.currentTime = 0; }
+    if (v.paused) v.play().catch(paint);
+  });
+
+  d.querySelector('.hv-close').addEventListener('click', function () { d.close(); });
+  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  d.addEventListener('close', function () { v.pause(); root.classList.remove('hv-open'); d.remove(); });
+
+  root.classList.add('hv-open');
+  d.showModal();
+  d.focus();
+  v.muted = true; // browsers only allow autoplay without sound
+  if (calm) paint(); else v.play().catch(paint);
+})();
+</script>
