@@ -87,7 +87,7 @@
     var spin = function (t) {
       var c = Math.cos(t / 4000), s = Math.sin(t / 4000);
       cx.clearRect(0, 0, 640, 640);
-      cx.fillStyle = '#120e1f';
+      cx.fillStyle = '#12160c';
       pts.forEach(function (p) {
         var X = p[0] * c + p[2] * s, Z = p[2] * c - p[0] * s, k = 2.6 / (2.6 - Z);
         cx.beginPath();
