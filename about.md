@@ -6,7 +6,7 @@ description: "Quality engineer, passionate bug hunter and former Mozilla volunte
 image:
   feature: aboutllca.jpg
 ---
-![Lour Castillo smiling, on a lime and dark background](/images/aboutllca.jpg)
+![Lour Castillo with glasses and a red blouse, on a lime and dark background](/images/aboutllca.jpg)
 
 Hi, I'm Lourdes Castillo, but you can call me Lour. I'm a computer engineer from Paraguay living in Santiago, Chile, with more than 11 years of experience in test automation, data validation and software development.
 
