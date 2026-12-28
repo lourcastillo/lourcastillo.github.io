@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Revisa lo que está a punto de entrar en un commit y lo detiene si hay un problema.
+#
+# Para activarlo en tu computador, una sola vez y dentro del repositorio:
+#   git config core.hooksPath .githooks
+#
+# Claude Code lo activa solo (ver .claude/settings.json).
+
+set -u
+
+MAX_MB=10
+errors=0
+
+fail() {
+  printf '✗ %s\n' "$1" >&2
+  errors=$((errors + 1))
+}
+
+# Revisa la sintaxis del contenido que llega por la entrada estándar.
+check_yaml() { ruby -ryaml -e 'YAML.parse(STDIN.read.force_encoding("UTF-8"))' 2>/dev/null; }
+check_json() { ruby -rjson -e 'JSON.parse(STDIN.read.force_encoding("UTF-8"))' 2>/dev/null; }
+
+# Extrae el bloque entre los dos "---" del inicio. Falla si no se cierra.
+front_matter() {
+  awk '{ sub(/\r$/, "") }
+       NR == 1 { next }
+       $0 == "---" { closed = 1; exit }
+       { print }
+       END { exit !closed }'
+}
+
+secrets='-----BEGIN [A-Z ]*PRIVATE KEY-----'
+secrets="$secrets|(AKIA|ASIA)[0-9A-Z]{16}"                       # AWS
+secrets="$secrets|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50}" # GitHub
+secrets="$secrets|sk-(ant|proj)-[A-Za-z0-9_-]{20}"               # Anthropic, OpenAI
+secrets="$secrets|AIza[0-9A-Za-z_-]{35}"                         # Google
+secrets="$secrets|xox[abprs]-[A-Za-z0-9-]{10}"                   # Slack
+secrets="$secrets|(^|[^A-Za-z0-9+/])(IGQV|IGAA|EAA)[A-Za-z0-9]{60}" # Instagram, Facebook (no fuentes en base64)
+
+has_ruby=1
+command -v ruby >/dev/null 2>&1 || has_ruby=0
+skipped_syntax=0
+
+while IFS= read -r -d '' file; do
+  case "$(basename "$file")" in
+    .DS_Store) fail "$file: archivo de macOS que no va en el sitio" ;;
+    .env | .env.local | .env.production) fail "$file: suele contener contraseñas o claves" ;;
+  esac
+
+  size=$(git cat-file -s ":$file" 2>/dev/null) || continue
+  if [ "$size" -gt $((MAX_MB * 1024 * 1024)) ]; then
+    fail "$file: pesa más de $MAX_MB MB"
+  fi
+
+  # Solo las líneas nuevas, para no avisar por algo que ya estaba en el repositorio.
+  added=$(git diff --cached --no-color --no-ext-diff -U0 -- ":(literal)$file" |
+    LC_ALL=C grep -a '^+' | LC_ALL=C grep -av '^+++ ' | tr -d '\0')
+
+  # No se muestra el valor encontrado, para no dejarlo en la terminal ni en registros.
+  if printf '%s\n' "$added" | LC_ALL=C grep -aqE -e "$secrets"; then
+    fail "$file: parece contener una clave o contraseña"
+  fi
+  if printf '%s\n' "$added" | LC_ALL=C grep -aqE '^\+(<<<<<<<|>>>>>>>) '; then
+    fail "$file: tiene marcas de conflicto sin resolver"
+  fi
+
+  case "$file" in
+    *.yml | *.yaml)
+      if [ "$has_ruby" -eq 0 ]; then skipped_syntax=1
+      elif ! git show ":$file" | check_yaml; then fail "$file: YAML con errores"
+      fi ;;
+    *.json)
+      if [ "$has_ruby" -eq 0 ]; then skipped_syntax=1
+      elif ! git show ":$file" | check_json; then fail "$file: JSON con errores"
+      fi ;;
+    *.md | *.html)
+      first=$(git show ":$file" | head -n 1 | tr -d '\r\0')
+      if [ "$first" = "---" ]; then
+        if ! matter=$(git show ":$file" | front_matter); then
+          fail "$file: el encabezado no se cierra con ---"
+        elif [ "$has_ruby" -eq 0 ]; then skipped_syntax=1
+        elif ! printf '%s\n' "$matter" | check_yaml; then
+          fail "$file: el encabezado entre --- tiene errores"
+        fi
+      fi ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ "$skipped_syntax" -eq 1 ]; then
+  echo "Aviso: Ruby no está instalado, así que no se revisó la sintaxis de YAML y JSON." >&2
+fi
+
+if [ "$errors" -gt 0 ]; then
+  printf '\nCommit detenido: %d problema(s). Corrígelos, usa "git add" e inténtalo de nuevo.\n' "$errors" >&2
+  exit 1
+fi
