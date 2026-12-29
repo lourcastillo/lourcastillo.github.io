@@ -45,6 +45,9 @@
     return node;
   }
 
+  // replaceChildren escribiría "null" en pantalla; aquí se omite lo que no hay que mostrar.
+  const show = (node, ...children) => node.replaceChildren(...children.filter(Boolean));
+
   const button = (label, className, click, text) =>
     el('button', { type: 'button', className, 'aria-label': label, on: { click } }, text === undefined ? label : text);
 
@@ -62,7 +65,7 @@
 
   function renderHome(open) {
     const sorted = [...lists].sort((a, b) => b.createdAt - a.createdAt);
-    $home.replaceChildren(
+    show($home,
       el('header', { className: 'bar' },
         el('h1', { id: 'home-title' }, 'Listas de la compra'),
         button('Crear lista', 'add', newList, '+')),
@@ -70,8 +73,13 @@
       sorted.length
         ? el('ul', { className: 'cards' }, ...sorted.map(l => listCard(l, open)))
         : el('p', { className: 'empty' }, 'Aún no hay listas. Toca + para crear una.'),
-      el('footer', {}, button('Pegar lista de otro equipo', 'link', pasteList)));
+      el('footer', {}, button('Pegar lista de otro equipo', 'link', pasteList), credits()));
   }
+
+  const credits = () => el('p', { className: 'credits' },
+    `© ${2026} `,
+    el('a', { href: 'https://www.psep.cl/', target: '_blank', rel: 'noopener' }, 'psep.cl'),
+    '. Créditos por el desarrollo.');
 
   function listCard(l, open) {
     const s = Core.summary(l);
@@ -94,12 +102,12 @@
 
   function renderDetail(l) {
     if (!l) {
-      $detail.replaceChildren(el('p', { className: 'empty' }, lists.length ? 'Elige una lista.' : ''));
+      show($detail,el('p', { className: 'empty' }, lists.length ? 'Elige una lista.' : ''));
       return;
     }
     const s = Core.summary(l);
     const row = (name, value, cls) => el('div', { className: cls || '' }, el('dt', {}, name), el('dd', {}, value));
-    $detail.replaceChildren(
+    show($detail,
       el('header', { className: 'bar' },
         button('Volver a las listas', 'back', () => go(''), '‹'),
         el('h2', {},
