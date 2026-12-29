@@ -1,7 +1,7 @@
 // Guarda la app en el equipo para que abra sin señal. Con conexión usa siempre
 // lo publicado; si la red falla o tarda, usa la copia guardada.
-const CACHE = 'lista-super-v7';
-const FILES = ['./', 'style.css', 'core.js', 'guia.js', 'sync.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'lista-super-v8';
+const FILES = ['./', 'style.css', 'theme.js', 'core.js', 'guia.js', 'sync.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const WAIT_MS = 2500;
 
 self.addEventListener('install', e => {
