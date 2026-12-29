@@ -68,9 +68,12 @@
     renderDetail(open);
   }
 
+  const portfolioLink = () => el('a', { className: 'portfolio', href: '/portafolio/#projects' }, '← Volver al Portfolio');
+
   function renderHome(open) {
     const sorted = [...lists].sort((a, b) => b.createdAt - a.createdAt);
     show($home,
+      portfolioLink(),
       el('header', { className: 'bar' },
         el('h1', { id: 'home-title' }, 'Listas de la compra'),
         button('Crear lista', 'add', newList, '+')),
@@ -113,6 +116,7 @@
     const s = Core.summary(l);
     const row = (name, value, cls) => el('div', { className: cls || '' }, el('dt', {}, name), el('dd', {}, value));
     show($detail,
+      portfolioLink(),
       el('header', { className: 'bar' },
         button('Volver a las listas', 'back', () => go(''), '‹'),
         el('h2', {},
