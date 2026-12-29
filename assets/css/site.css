@@ -116,6 +116,12 @@ article.t p{color:var(--muted)}
 .big{font:800 clamp(3rem,8vw,4.5rem)/1 var(--disp);color:var(--lime)}
 .ai{background:var(--pale);color:var(--dark);border:0}
 article.ai p{color:var(--dark)}
+#projects{margin-bottom:14px}
+.proj{display:flex;flex-wrap:wrap;align-items:center;gap:20px;margin-top:18px}
+.proj img{border-radius:20px}
+.proj div{flex:1 1 260px}
+.proj h3{font-size:1.15rem;font-weight:500;margin-bottom:6px}
+.proj p{color:var(--muted);max-width:56ch}
 .com{list-style:none}
 .com li{padding:13px 0;border-top:1px solid var(--line)}
 .com strong{display:block;font:500 1rem var(--disp);color:var(--lime)}
