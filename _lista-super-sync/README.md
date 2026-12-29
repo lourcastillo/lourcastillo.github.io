@@ -1,5 +1,7 @@
 # Servicios de Lista Súper
 
+**Apagado en la app** desde el 2026-12-29, hasta publicarlo en una cuenta personal. Para encenderlo, poner su dirección en `service` (`lista-super/sync.js`) y en `connect-src` (`lista-super/index.html`), y subir la versión de `CACHE` en `sw.js`.
+
 Guarda en Netlify (proyecto `lista-super-sync`) las listas de `/lista-super/` para que coincidan entre equipos. Jekyll no publica esta carpeta porque empieza con `_`.
 
 - Los equipos se vinculan con un código. La app cifra las listas con ese código antes de enviarlas: el servicio solo guarda texto cifrado y nunca recibe el código.
