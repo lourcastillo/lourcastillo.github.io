@@ -106,7 +106,7 @@
       sorted.length
         ? el('ul', { className: 'cards' }, ...sorted.map(l => listCard(l, open)))
         : el('p', { className: 'empty' }, 'Aún no hay listas. Toca + para crear una.'),
-      el('footer', {}, ...syncPanel(), button('Privacidad', 'link', showPrivacy), credits()));
+      el('footer', {}, ...syncPanel(), button('Pasar listas con un archivo', 'link', chooseFile), button('Privacidad', 'link', showPrivacy), credits()));
   }
 
   const credits = () => el('p', { className: 'credits' },
@@ -482,6 +482,7 @@
       const id = 'f-' + f.name;
       const input = f.options
         ? el('select', { id }, ...f.options.map(o => el('option', { value: o.value }, o.label)))
+        : f.file ? el('input', { id, type: 'file' })
         : el(f.multiline ? 'textarea' : 'input', { id, value: f.value || '', autocomplete: 'off' });
       if (f.numeric) input.setAttribute('inputmode', 'decimal');
       input.setAttribute('aria-describedby', id + '-e');
@@ -497,7 +498,7 @@
           general.textContent = '';
           for (const k in errors) { errors[k].textContent = ''; inputs[k].removeAttribute('aria-invalid'); }
           const values = {};
-          for (const k in inputs) values[k] = inputs[k].value;
+          for (const k in inputs) values[k] = inputs[k].type === 'file' ? inputs[k].files[0] : inputs[k].value;
           const send = form.querySelector('[type=submit]');
           send.disabled = true;
           const bad = await submit(values);
@@ -756,10 +757,11 @@
     ];
   }
 
+  const option = (title, text, next) => el('button', { type: 'button', className: 'option', on: { click: () => { $dialog.close(); next(); } } },
+    el('strong', {}, title), el('small', {}, text));
+
   // Una sola entrada para las dos mitades de lo mismo: dar un código o escribirlo.
   function chooseSync() {
-    const option = (title, text, next) => el('button', { type: 'button', className: 'option', on: { click: () => { $dialog.close(); next(); } } },
-      el('strong', {}, title), el('small', {}, text));
     openSheet('Usar en mis equipos',
       el('p', {}, 'Verás las mismas listas en tu iPhone, tu iPad u otro equipo.'),
       option('Mis listas están en este equipo', 'Te daré un código para escribirlo en el otro.', startSync),
@@ -786,6 +788,76 @@
         sync();
         // Después de cerrarse esta ventana: si no, su aviso de cierre anularía el código.
         $dialog.addEventListener('close', shareCode, { once: true });
+      },
+    });
+  }
+
+  // ---------- Pasar listas con un archivo ----------
+
+  function chooseFile() {
+    openSheet('Pasar listas con un archivo',
+      el('p', {}, 'Sirve sin internet y sin dejar copias en la nube. Hazlo cada vez que quieras pasar los cambios.'),
+      option('Enviar mis listas', 'Por AirDrop o como prefieras.', sendFile),
+      option('Recibir un archivo', 'Se juntará con las listas de este equipo.', receiveFile));
+  }
+
+  async function sendFile() {
+    if (!lists.length) return toast('Aún no hay listas para enviar');
+    const box = el('div', { role: 'status' }, el('p', {}, 'Preparando el archivo…'));
+    openSheet('Enviar mis listas', box);
+    let pack;
+    try {
+      pack = await Sync.pack({ lists, gone });
+    } catch (e) {
+      show(box, el('p', { className: 'over' }, 'No se pudo preparar el archivo.'));
+      return;
+    }
+    const day = new Date().toLocaleDateString('sv');
+    const file = new File([pack.body], `lista-super-${day}.txt`, { type: 'text/plain' });
+    const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [file] }));
+    show(box,
+      el('p', {}, '1. Envía el archivo. En el otro equipo, guárdalo en Archivos.'),
+      button(canShare ? 'Enviar archivo' : 'Descargar archivo', 'primary wide', async () => {
+        if (!canShare) return download(file);
+        try {
+          await navigator.share({ files: [file] });
+        } catch (e) {
+          if (e.name !== 'AbortError') download(file);
+        }
+      }),
+      el('p', {}, '2. En el otro equipo toca “Pasar listas con un archivo”, luego “Recibir un archivo”, y escribe este código:'),
+      el('p', { className: 'pass' }, pack.code),
+      el('p', { className: 'note' }, 'El archivo va cifrado: sin el código no se puede leer. Deja esta ventana abierta hasta terminar y no envíes el código junto con el archivo.'));
+  }
+
+  function download(file) {
+    const url = URL.createObjectURL(file);
+    el('a', { href: url, download: file.name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function receiveFile() {
+    openDialog({
+      title: 'Recibir un archivo',
+      text: 'Se juntará con las listas de este equipo. Si algo cambió en los dos, queda lo más reciente.',
+      fields: [{ name: 'file', label: 'Archivo', file: true }, { name: 'code', label: 'Código que muestra el otro equipo' }],
+      accept: 'Juntar listas',
+      submit: async v => {
+        if (!v.file) return { field: 'file', error: 'Elige el archivo que recibiste.' };
+        const body = v.file.size < 2e6 ? await v.file.text().catch(() => '') : '';
+        if (!Sync.isPack(body)) return { field: 'file', error: 'Ese archivo no es de Lista Súper.' };
+        const pass = Sync.readPass(v.code);
+        if (!pass) return { field: 'code', error: 'El código tiene 12 letras y números.' };
+        let state;
+        try {
+          state = Core.cleanState(await Sync.unpack(body, pass));
+        } catch (e) {
+          return { field: 'code', error: 'El código no corresponde a ese archivo.' };
+        }
+        if (!$dialog.open) return; // Canceló mientras se abría.
+        absorb(state);
+        syncSoon(200);
+        toast('Listas juntadas');
       },
     });
   }
@@ -959,6 +1031,7 @@
       part('Qué se guarda', 'Tus listas, presupuestos y precios quedan en este equipo. La app no pide nombre, correo ni ubicación, y no usa publicidad, estadísticas ni inteligencia artificial.',
         'En el equipo se guardan sin cifrar: quien pueda abrirlo puede verlas. Protégelo con su código de bloqueo.'),
       part('Si sincronizas', 'Se guarda además una copia cifrada en un servicio de alojamiento en la nube, en Estados Unidos, solo para que tus equipos muestren lo mismo. La clave está en tus equipos: el servicio no puede leer las listas. Sí puede saber cuándo te conectas y el tamaño aproximado de la copia, que se queda ahí hasta que la borres.'),
+      part('Si pasas listas con un archivo', 'El archivo va cifrado y se abre solo con el código que muestra el equipo que lo envía. No pasa por el servicio en la nube. Puedes borrarlo de Archivos después de usarlo.'),
       part('Si buscas precios', 'Tu equipo consulta a Jumbo solo si tocas “Buscar en Jumbo”, y envía el nombre de ese artículo. Las demás comparaciones se hacen en tu equipo.'),
       part('Datos de conexión', 'GitHub, que publica esta página y los precios de ODEPA, recibe tu dirección IP, como cualquier sitio que visitas. También la recibe el servicio en la nube si sincronizas, y Jumbo si buscas precios.'),
       part('Cómo borrar tus datos', 'El botón de abajo borra las listas, los precios y los ajustes de este equipo y, si quieres, la copia de internet. Queda solo un permiso para volver a sincronizar, que no abre tus listas.'),

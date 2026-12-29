@@ -121,5 +121,18 @@
     return readCode(await unseal(temp.key, (await res.json()).data));
   }
 
-  window.Sync = { service, newCode, wasShown, readCode, readPass, open, read, write, close, offer, claim };
+  // Archivo para pasar listas sin internet. Va cifrado con un código que se ve en el equipo que lo envía.
+  const FILE_MARK = 'lista-super-1\n';
+
+  async function pack(value) {
+    const pass = random(PASS_LENGTH);
+    return { code: pass.match(/.{4}/g).join('-'), body: FILE_MARK + await seal((await openPass(pass)).key, value, true) };
+  }
+
+  const isPack = body => body.startsWith(FILE_MARK);
+
+  // Lo que trae el archivo. Falla si el código no corresponde.
+  const unpack = async (body, pass) => unseal((await openPass(pass)).key, body.slice(FILE_MARK.length).trim());
+
+  window.Sync = { pack, isPack, unpack, service, newCode, wasShown, readCode, readPass, open, read, write, close, offer, claim };
 })();
