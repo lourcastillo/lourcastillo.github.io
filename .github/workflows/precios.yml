@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: node .github/scripts/mercado.mjs "$RUNNER_TEMP/mercado.json"
       - name: Guardar si cambió
         run: |
