@@ -1,6 +1,6 @@
 // Guarda la app en el equipo para que abra sin señal. Responde con la copia
 // guardada y la actualiza en segundo plano para la próxima vez.
-const CACHE = 'lista-super-v1';
+const CACHE = 'lista-super-v2';
 const FILES = ['./', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
