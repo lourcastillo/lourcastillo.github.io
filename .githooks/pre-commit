@@ -35,6 +35,7 @@ secrets="$secrets|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50}" # GitHu
 secrets="$secrets|sk-(ant|proj)-[A-Za-z0-9_-]{20}"               # Anthropic, OpenAI
 secrets="$secrets|AIza[0-9A-Za-z_-]{35}"                         # Google
 secrets="$secrets|xox[abprs]-[A-Za-z0-9-]{10}"                   # Slack
+secrets="$secrets|(^|[^A-Za-z0-9])nf[a-z]_[A-Za-z0-9_-]{30}"     # Netlify
 secrets="$secrets|(^|[^A-Za-z0-9+/])(IGQV|IGAA|EAA)[A-Za-z0-9]{60}" # Instagram, Facebook (no fuentes en base64)
 
 has_ruby=1
