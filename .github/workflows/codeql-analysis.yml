@@ -30,7 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, actions]
+        # "javascript" incluye TypeScript. Se mantiene el nombre para que GitHub
+        # siga comparando con los análisis anteriores.
+        language: [javascript, actions]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,5 +45,3 @@ jobs:
             paths-ignore:
               - .claude
       - uses: github/codeql-action/analyze@v4
-        with:
-          category: /language:${{ matrix.language }}
