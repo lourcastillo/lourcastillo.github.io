@@ -45,9 +45,12 @@
     return { url: service + 'vinculos/' + id, key: await crypto.subtle.importKey('raw', bits.slice(32), 'AES-GCM', false, ['encrypt', 'decrypt']) };
   }
 
-  async function seal(key, value) {
+  // Rellena con espacios, que JSON ignora, para que el tamaño de la copia no delate cuánto hay.
+  const pad = text => text.padEnd(Math.ceil(text.length / 4096) * 4096);
+
+  async function seal(key, value, padded) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(value))));
+    const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(padded ? pad(JSON.stringify(value)) : JSON.stringify(value))));
     let bin = '';
     for (const b of iv) bin += String.fromCharCode(b);
     for (const b of body) bin += String.fromCharCode(b);
@@ -85,7 +88,7 @@
   // Una copia nueva necesita "from", el id de otra que ya existió. El error lleva denied si falta.
   async function write(box, etag, value, from) {
     // Sin Content-Type JSON para que el navegador no haga una consulta previa.
-    const res = await request(box.url, { method: 'POST', body: JSON.stringify({ base: etag, data: await seal(box.key, value), from: from || undefined }) });
+    const res = await request(box.url, { method: 'POST', body: JSON.stringify({ base: etag, data: await seal(box.key, value, true), from: from || undefined }) });
     if (res.status === 409) return false;
     if (res.status === 403) throw Object.assign(new Error('denied'), { denied: true });
     if (!res.ok) throw new Error('write ' + res.status);
