@@ -100,6 +100,7 @@
         el('h1', { id: 'home-title' }, 'Listas de la compra'),
         button('Crear lista', 'add', newList, '+')),
       awning(),
+      offlineNote(),
       open ? null : $guide,
       installHint(),
       sorted.length
@@ -112,6 +113,11 @@
     `© ${2026} `,
     el('a', { href: 'https://www.psep.cl/', target: '_blank', rel: 'noopener noreferrer' }, 'psep.cl'),
     '. Créditos por el desarrollo.');
+
+  const offlineNote = () => (navigator.onLine === false
+    ? el('p', { className: 'offline', role: 'status' }, 'Sin conexión. Puedes seguir usando tus listas: ' +
+      (code && API ? 'los cambios se guardan aquí y se envían solos cuando vuelva internet.' : 'los cambios se guardan en este equipo.'))
+    : null);
 
   function listCard(l, open) {
     const s = Core.summary(l);
@@ -149,6 +155,7 @@
         button('Añadir artículo', 'add', () => editItem(l), '+')),
       el('p', { className: 'created' }, `Creado en ${date.format(l.createdAt)}`),
       el('div', { className: 'stand', 'aria-hidden': 'true' }, awning(), shelf(l)),
+      offlineNote(),
       $guide,
       el('div', { className: 'summary' },
         el('dl', {},
@@ -630,7 +637,8 @@
   let syncing = false;
   let again = false;
   let syncTimer;
-  const NEEDS_CODE = 'Este equipo aún no tiene permiso para sincronizar. Pide un código a alguien que ya sincronice y toca “Tengo un código”.';
+  const PENDING = 'Sin sincronizar por ahora. Tus cambios están guardados aquí y se enviarán solos.';
+  const NEEDS_CODE = 'Este equipo aún no tiene permiso para sincronizar. Pide un código en un equipo que ya sincronice y toca “Usar en mis equipos”.';
 
   // Incorpora cambios de otro equipo. Conserva los objetos actuales porque un
   // diálogo abierto puede estar editándolos.
@@ -668,6 +676,7 @@
   async function sync() {
     const mine = code;
     if (!mine || !API) return;
+    if (navigator.onLine === false) { status = PENDING; showStatus(); return; }
     if (syncing) { again = true; return; }
     syncing = true;
     try {
@@ -676,7 +685,7 @@
     } catch (e) {
       if (e.closed && mine === code) closedElsewhere();
       else if (e.denied && mine === code) endSync('denied');
-      else status = 'Sin sincronizar. Se reintentará con conexión.';
+      else status = PENDING;
     }
     syncing = false;
     showStatus();
@@ -735,9 +744,8 @@
     // La clave guardada se conserva para retomar la sincronización más adelante.
     if (!API) return code ? [el('p', { className: 'status' }, 'Sincronización en pausa. Tus listas siguen en este equipo.')] : [];
     if (!code) return [
-      stored(CLOSED_KEY) ? el('p', { className: 'hint' }, stored(CLOSED_KEY) === 'denied' ? NEEDS_CODE : 'La sincronización se cerró desde otro equipo. Tus listas siguen aquí. Para retomarla, pide un código en ese equipo y toca “Tengo un código”.') : null,
-      button('Sincronizar mis equipos', 'link', startSync),
-      button('Tengo un código', 'link', joinSync),
+      stored(CLOSED_KEY) ? el('p', { className: 'hint' }, stored(CLOSED_KEY) === 'denied' ? NEEDS_CODE : 'La sincronización se cerró desde otro equipo. Tus listas siguen aquí. Para retomarla, pide un código en ese equipo y toca “Usar en mis equipos”.') : null,
+      button('Usar en mis equipos', 'link', chooseSync),
     ];
     return [
       Sync.wasShown(code) ? el('p', { className: 'hint' }, 'Tu clave de sincronización se podía ver en pantalla. Cámbiala para que la anterior deje de servir.') : null,
@@ -748,10 +756,21 @@
     ];
   }
 
+  // Una sola entrada para las dos mitades de lo mismo: dar un código o escribirlo.
+  function chooseSync() {
+    const option = (title, text, next) => el('button', { type: 'button', className: 'option', on: { click: () => { $dialog.close(); next(); } } },
+      el('strong', {}, title), el('small', {}, text));
+    openSheet('Usar en mis equipos',
+      el('p', {}, 'Verás las mismas listas en tu iPhone, tu iPad u otro equipo.'),
+      option('Mis listas están en este equipo', 'Te daré un código para escribirlo en el otro.', startSync),
+      option('Tengo un código', 'Lo creaste en el equipo que ya tiene las listas.', joinSync),
+      el('p', { className: 'note' }, 'La copia de internet va cifrada y solo tus equipos pueden leerla. Sin conexión, la app sigue funcionando.'));
+  }
+
   function startSync() {
     openDialog({
       title: 'Sincronizar mis equipos',
-      text: 'Se guardará en internet una copia cifrada de tus listas, para verlas iguales en los equipos que vincules. Puedes borrarla cuando quieras. Hazlo en un solo equipo; en los demás usa “Tengo un código”.',
+      text: 'Se guardará en internet una copia cifrada de tus listas, para verlas iguales en los equipos que vincules. Puedes borrarla cuando quieras. Hazlo en un solo equipo; en los demás escribirás un código.',
       accept: 'Sincronizar',
       submit: async () => {
         const next = Sync.newCode();
@@ -775,7 +794,7 @@
   async function shareCode() {
     const box = el('div', { role: 'status' }, el('p', {}, 'Creando el código…'));
     openSheet('Vincular otro equipo',
-      el('p', {}, 'En el otro equipo abre Lista Súper, toca “Tengo un código” y escribe este. Sirve una sola vez, para un equipo. No lo compartas con nadie más.'), box);
+      el('p', {}, 'En el otro equipo abre Lista Súper, toca “Usar en mis equipos”, luego “Tengo un código”, y escribe este. Sirve una sola vez, para un equipo. No lo compartas con nadie más.'), box);
     let offer = null;
     let closed = false;
     let timer;
@@ -971,7 +990,9 @@
 
   loadMarket();
   sync();
-  addEventListener('online', sync);
+  addEventListener('offline', render);
+  // La segunda vez trae lo que otro equipo haya enviado al volver a la vez.
+  addEventListener('online', () => { render(); sync(); syncSoon(5000); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   setInterval(() => { if (!document.hidden) sync(); }, 30000);
 
