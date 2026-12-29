@@ -2,6 +2,8 @@
   'use strict';
 
   const KEY = 'lista-super-v1';
+  const GONE_KEY = 'lista-super-gone';
+  const CODE_KEY = 'lista-super-code';
   const $home = document.getElementById('home');
   const $detail = document.getElementById('detail');
   const $dialog = document.getElementById('dialog');
@@ -13,24 +15,27 @@
   const plain = n => String(n).replace('.', ',');
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
-  let lists = load();
+  // Hora de un cambio, siempre posterior a la anterior de ese dato.
+  const stamp = previous => Math.max(Date.now(), (previous || 0) + 1);
 
-  function load() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
-      return Array.isArray(saved) ? saved.map(Core.cleanList).filter(Boolean) : [];
-    } catch (e) {
-      return [];
-    }
-  }
+  const stored = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+  const load = () => Core.cleanState({ lists: stored(KEY), gone: stored(GONE_KEY) });
+  let { lists, gone } = load();
 
-  function save() {
+  function store() {
     try {
       localStorage.setItem(KEY, JSON.stringify(lists));
+      localStorage.setItem(GONE_KEY, JSON.stringify(gone));
     } catch (e) {
       toast('No se pudo guardar en este equipo');
     }
     render();
+  }
+
+  // Guarda un cambio hecho en este equipo y lo envía a los demás.
+  function save() {
+    store();
+    syncSoon(1500);
   }
 
   // Crea elementos con textContent: lo que escribe la persona nunca se interpreta como HTML.
@@ -73,7 +78,7 @@
       sorted.length
         ? el('ul', { className: 'cards' }, ...sorted.map(l => listCard(l, open)))
         : el('p', { className: 'empty' }, 'Aún no hay listas. Toca + para crear una.'),
-      el('footer', {}, button('Pegar lista de otro equipo', 'link', pasteList), credits()));
+      el('footer', {}, ...syncPanel(), credits()));
   }
 
   const credits = () => el('p', { className: 'credits' },
@@ -124,15 +129,14 @@
         button('Editar presupuesto', 'link', () => editBudget(l))),
       l.items.length
         ? el('ul', { className: 'items' }, ...l.items.map(i => itemRow(l, i)))
-        : el('p', { className: 'empty' }, 'No has agregado ítems a la lista aún'),
-      el('footer', {}, button('Copiar lista para otro equipo', 'link', () => copyList(l))));
+        : el('p', { className: 'empty' }, 'No has agregado ítems a la lista aún'));
   }
 
   function itemRow(l, i) {
     const check = el('input', {
       type: 'checkbox', checked: i.checked,
       'aria-label': i.checked ? `Desmarcar ${i.name} como comprado` : `Marcar ${i.name} como comprado`,
-      on: { change: () => { i.checked = check.checked; save(); } },
+      on: { change: () => { i.checked = check.checked; i.t = stamp(i.t); save(); } },
     });
     return el('li', { className: i.checked ? 'done' : '' },
       el('label', { className: 'check' }, check),
@@ -163,12 +167,16 @@
     const form = el('form', {
       method: 'dialog', noValidate: true,
       on: {
-        submit: e => {
+        submit: async e => {
           e.preventDefault();
           for (const k in errors) { errors[k].textContent = ''; inputs[k].removeAttribute('aria-invalid'); }
           const values = {};
           for (const k in inputs) values[k] = inputs[k].value;
-          const bad = submit(values);
+          const send = form.querySelector('[type=submit]');
+          send.disabled = true;
+          const bad = await submit(values);
+          send.disabled = false;
+          if (!form.isConnected || !$dialog.open) return;
           if (!bad) return $dialog.close();
           errors[bad.field].textContent = bad.error;
           inputs[bad.field].setAttribute('aria-invalid', 'true');
@@ -204,8 +212,9 @@
         const r = Core.checkList(v.name, v.budget);
         if (r.error) return r;
         const source = lists.find(l => l.id === v.from);
-        const items = source ? source.items.map(i => ({ ...i, id: newId(), checked: false })) : [];
-        const list = { id: newId(), createdAt: Date.now(), ...r.value, items };
+        const now = Date.now();
+        const items = source ? source.items.map((i, n) => ({ ...i, id: newId(), checked: false, c: now + n, t: now })) : [];
+        const list = { id: newId(), createdAt: now, ...r.value, t: now, items, gone: {} };
         lists.push(list);
         save();
         go(list.id);
@@ -221,6 +230,7 @@
         const r = Core.checkList(v.name, '0');
         if (r.error) return r;
         l.name = r.value.name;
+        l.t = stamp(l.t);
         save();
       },
     });
@@ -234,6 +244,7 @@
         const r = Core.checkList(l.name, v.budget);
         if (r.error) return r;
         l.budget = r.value.budget;
+        l.t = stamp(l.t);
         save();
       },
     });
@@ -250,8 +261,11 @@
       submit: v => {
         const r = Core.checkItem(v.name, v.quantity, v.price);
         if (r.error) return r;
-        if (i) Object.assign(i, r.value);
-        else l.items.push({ id: newId(), ...r.value, checked: false });
+        if (i) Object.assign(i, r.value, { t: stamp(i.t) });
+        else {
+          const c = stamp(Math.max(0, ...l.items.map(x => x.c)));
+          l.items.push({ id: newId(), ...r.value, checked: false, c, t: c });
+        }
         save();
       },
     });
@@ -264,7 +278,8 @@
       accept: 'Eliminar', danger: true,
       submit: () => {
         const wasOpen = currentId() === l.id;
-        lists = lists.filter(x => x !== l);
+        lists = lists.filter(x => x.id !== l.id);
+        gone[l.id] = stamp(Math.max(l.t, ...l.items.map(i => i.t)));
         save();
         if (wasOpen) go('');
       },
@@ -272,46 +287,164 @@
   }
 
   function deleteItem(l, i) {
-    const at = l.items.indexOf(i);
-    l.items.splice(at, 1);
+    l.items = l.items.filter(x => x.id !== i.id);
+    l.gone[i.id] = stamp(i.t);
     save();
     toast(`Se eliminó «${i.name}»`, 'Deshacer', () => {
       const target = lists.find(x => x.id === l.id);
       if (!target) return;
-      target.items.splice(at, 0, i);
+      i.t = stamp(target.gone[i.id]);
+      target.items = target.items.filter(x => x.id !== i.id).concat(i).sort((x, y) => x.c - y.c);
       save();
     });
   }
 
-  // ---------- Pasar una lista a otro equipo ----------
+  // ---------- Sincronizar equipos ----------
 
-  async function copyList(l) {
-    const code = Core.encodeList(l);
-    try {
-      await navigator.clipboard.writeText(code);
-      toast('Copiada. En el otro equipo toca “Pegar lista de otro equipo”.');
-    } catch (e) {
-      openDialog({
-        title: 'Copia este texto',
-        text: 'Pégalo en el otro equipo con “Pegar lista de otro equipo”.',
-        fields: [{ name: 'code', label: 'Lista', value: code, multiline: true }],
-        submit: () => null,
-      });
-    }
+  let code = Sync.readCode(String(stored(CODE_KEY) || ''));
+  let status = '';
+  let syncing = false;
+  let again = false;
+  let syncTimer;
+
+  // Incorpora cambios de otro equipo. Conserva los objetos actuales porque un
+  // diálogo abierto puede estar editándolos.
+  function absorb(other) {
+    const before = JSON.stringify([lists, gone]);
+    const merged = Core.merge({ lists, gone }, other, Date.now());
+    const reuse = (now, old) => (old ? Object.assign(old, now) : now);
+    const next = merged.lists.map(l => {
+      const old = lists.find(x => x.id === l.id);
+      if (old) l.items = l.items.map(i => reuse(i, old.items.find(x => x.id === i.id)));
+      return reuse(l, old);
+    });
+    lists = next;
+    gone = merged.gone;
+    if (JSON.stringify([lists, gone]) !== before) store();
   }
 
-  function pasteList() {
+  const snapshot = state => JSON.stringify(Core.merge(state, { lists: [], gone: {} }, Date.now()));
+
+  async function exchange(withCode) {
+    const box = await Sync.open(withCode);
+    for (let tries = 0; tries < 6; tries++) {
+      const saved = await Sync.read(box);
+      if (withCode !== code) return;
+      if (saved) absorb(Core.cleanState(saved.value));
+      const mine = { lists, gone };
+      if (saved && snapshot(mine) === snapshot(Core.cleanState(saved.value))) return;
+      if (await Sync.write(box, saved ? saved.etag : null, mine)) return;
+    }
+    throw new Error('busy');
+  }
+
+  async function sync() {
+    if (!code) return;
+    if (syncing) { again = true; return; }
+    syncing = true;
+    try {
+      await exchange(code);
+      status = 'Sincronizado a las ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      status = 'Sin sincronizar. Se reintentará con conexión.';
+    }
+    syncing = false;
+    showStatus();
+    if (again) { again = false; syncSoon(200); }
+  }
+
+  function syncSoon(ms) {
+    clearTimeout(syncTimer);
+    if (code) syncTimer = setTimeout(sync, ms);
+  }
+
+  // Actualiza solo el texto, para no redibujar la pantalla.
+  function showStatus() {
+    const node = document.getElementById('sync-status');
+    if (node) node.textContent = status;
+  }
+
+  function setCode(value) {
+    code = value;
+    status = value ? 'Sincronizando…' : '';
+    try {
+      if (value) localStorage.setItem(CODE_KEY, JSON.stringify(value));
+      else localStorage.removeItem(CODE_KEY);
+    } catch (e) {
+      toast('No se pudo guardar en este equipo');
+    }
+    render();
+  }
+
+  function syncPanel() {
+    if (!code) return [
+      button('Sincronizar mis equipos', 'link', startSync),
+      button('Ya tengo un código', 'link', joinSync),
+    ];
+    return [
+      el('p', { id: 'sync-status', className: 'status' }, status),
+      button('Vincular otro equipo', 'link', shareCode),
+      button('Dejar de sincronizar', 'link', stopSync),
+    ];
+  }
+
+  function startSync() {
     openDialog({
-      title: 'Pegar lista de otro equipo',
-      text: 'Si esa lista ya está en este equipo, se reemplaza por la que pegues.',
-      fields: [{ name: 'code', label: 'Lista copiada', multiline: true }],
-      submit: v => {
-        const list = Core.decodeList(v.code);
-        if (!list) return { field: 'code', error: 'Ese texto no es una lista copiada o está incompleto' };
-        lists = lists.filter(l => l.id !== list.id).concat(list);
-        save();
-        go(list.id);
+      title: 'Sincronizar mis equipos',
+      text: 'Tus listas se guardarán cifradas en internet y se verán iguales en los equipos que vincules. Hazlo en un solo equipo; en los demás usa “Ya tengo un código”.',
+      accept: 'Crear código',
+      submit: () => {
+        setCode(Sync.newCode());
+        sync();
+        setTimeout(shareCode);
       },
+    });
+  }
+
+  function shareCode() {
+    openDialog({
+      title: 'Vincular otro equipo',
+      text: 'En el otro equipo abre Lista Súper, toca “Ya tengo un código” y escribe este. Quien lo tenga puede ver y cambiar tus listas.',
+      fields: [{ name: 'code', label: 'Código', value: Sync.showCode(code) }],
+      accept: 'Copiar código',
+      submit: async v => {
+        try {
+          await navigator.clipboard.writeText(v.code);
+          toast('Código copiado');
+        } catch (e) {
+          return { field: 'code', error: 'No se pudo copiar. Escríbelo en el otro equipo.' };
+        }
+      },
+    });
+    document.getElementById('f-code').readOnly = true;
+  }
+
+  function joinSync() {
+    openDialog({
+      title: 'Ya tengo un código',
+      text: 'Está en el otro equipo, en “Vincular otro equipo”. Las listas de los dos se juntarán.',
+      fields: [{ name: 'code', label: 'Código' }],
+      accept: 'Vincular',
+      submit: async v => {
+        const value = Sync.readCode(v.code);
+        if (!value) return { field: 'code', error: 'El código tiene 20 letras y números. Revisa que esté completo.' };
+        try {
+          if (!await Sync.read(await Sync.open(value))) return { field: 'code', error: 'Ese código no existe. Revísalo en el otro equipo.' };
+        } catch (e) {
+          return { field: 'code', error: 'No se pudo conectar. Intenta de nuevo con internet.' };
+        }
+        setCode(value);
+        sync();
+      },
+    });
+  }
+
+  function stopSync() {
+    openDialog({
+      title: '¿Dejar de sincronizar?',
+      text: 'Este equipo conserva sus listas, pero ya no recibirá ni enviará cambios. Para volver a vincularlo necesitarás el código de otro equipo.',
+      accept: 'Dejar de sincronizar', danger: true,
+      submit: () => setCode(null),
     });
   }
 
@@ -328,8 +461,17 @@
   }
 
   addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
-  addEventListener('storage', e => { if (e.key === KEY) { $dialog.close(); lists = load(); render(); } });
+  // Otra pestaña guardó cambios o cambió el código.
+  addEventListener('storage', e => {
+    if (e.key === KEY || e.key === GONE_KEY) absorb(load());
+    if (e.key === CODE_KEY) { code = Sync.readCode(String(stored(CODE_KEY) || '')); render(); sync(); }
+  });
   render();
+
+  sync();
+  addEventListener('online', sync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  setInterval(() => { if (!document.hidden) sync(); }, 30000);
 
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
