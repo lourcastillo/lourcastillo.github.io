@@ -4,8 +4,8 @@
   'use strict';
 
   // Dirección del servicio, terminada en /api/. null lo apaga: nada sale del equipo.
-  // Al volver a encenderlo, agregarla también en connect-src de index.html.
-  const service = null;
+  // Debe estar también en connect-src de index.html.
+  const service = 'https://lista-super-lourcastillo.netlify.app/api/';
   const LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const LENGTH = 20;
 
