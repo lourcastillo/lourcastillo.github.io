@@ -34,6 +34,7 @@
 
   // Guarda un cambio hecho en este equipo y lo envía a los demás.
   function save() {
+    said = null;
     store();
     syncSoon(1500);
   }
@@ -64,8 +65,10 @@
   function render() {
     const open = lists.find(l => l.id === currentId());
     document.body.classList.toggle('has-open', Boolean(open));
+    // La guía es una sola: va con la lista abierta o, si no hay, en la portada.
     renderHome(open);
     renderDetail(open);
+    renderGuide(open);
   }
 
   const portfolioLink = () => el('a', { className: 'portfolio', href: '/portafolio/#projects' }, '← Volver al Portfolio');
@@ -77,6 +80,8 @@
       el('header', { className: 'bar' },
         el('h1', { id: 'home-title' }, 'Listas de la compra'),
         button('Crear lista', 'add', newList, '+')),
+      awning(),
+      open ? null : $guide,
       installHint(),
       sorted.length
         ? el('ul', { className: 'cards' }, ...sorted.map(l => listCard(l, open)))
@@ -94,6 +99,7 @@
     return el('li', { className: 'card' + (l === open ? ' active' : '') },
       el('a', { href: '#/' + encodeURIComponent(l.id), 'aria-label': 'Abrir ' + l.name },
         el('strong', {}, l.name),
+        l.items.length ? el('span', { className: 'peek', 'aria-hidden': 'true' }, ...l.items.slice(0, 7).map(i => el('i', {}, Guia.info(i.name).emoji))) : null,
         el('span', { className: s.over ? 'over' : '' }, `${s.over ? 'Excedido' : 'Restante'}: ${money.format(Math.abs(s.remaining))}`),
         el('small', {}, `Presupuesto: ${money.format(l.budget)}`),
         el('small', {}, `Creado en ${date.format(l.createdAt)}`)),
@@ -123,6 +129,8 @@
           button('Renombrar lista: ' + l.name, 'title', () => renameList(l), l.name)),
         button('Añadir artículo', 'add', () => editItem(l), '+')),
       el('p', { className: 'created' }, `Creado en ${date.format(l.createdAt)}`),
+      el('div', { className: 'stand', 'aria-hidden': 'true' }, awning(), shelf(l)),
+      $guide,
       el('div', { className: 'summary' },
         el('dl', {},
           row('Presupuesto', money.format(l.budget)),
@@ -136,19 +144,297 @@
         : el('p', { className: 'empty' }, 'No has agregado ítems a la lista aún'));
   }
 
+  const awning = () => el('div', { className: 'awning', 'aria-hidden': 'true' });
+
+  // Lo que falta por comprar, en el estante. Lo comprado va al carrito.
+  function shelf(l) {
+    const left = l.items.filter(i => !i.checked);
+    return el('div', { className: 'shelf' },
+      ...left.slice(0, 14).map(i => el('span', { 'data-id': i.id }, Guia.info(i.name).emoji)),
+      left.length > 14 ? el('small', {}, `+${left.length - 14}`) : null,
+      left.length ? null : el('small', {}, l.items.length ? 'Estante vacío: ya tienes todo' : 'Aquí aparecerán tus productos'));
+  }
+
   function itemRow(l, i) {
     const check = el('input', {
       type: 'checkbox', checked: i.checked,
       'aria-label': i.checked ? `Desmarcar ${i.name} como comprado` : `Marcar ${i.name} como comprado`,
-      on: { change: () => { i.checked = check.checked; i.t = stamp(i.t); save(); } },
+      on: {
+        change: () => {
+          const from = place(i.id);
+          i.checked = check.checked;
+          i.t = stamp(i.t);
+          save();
+          fly(i, from);
+          reactToCheck(l, i);
+        },
+      },
     });
     return el('li', { className: i.checked ? 'done' : '' },
       el('label', { className: 'check' }, check),
+      el('span', { className: 'emoji', 'aria-hidden': 'true' }, Guia.info(i.name).emoji),
       el('button', { type: 'button', className: 'item', 'aria-label': 'Editar ' + i.name, on: { click: () => editItem(l, i) } },
         el('span', {}, i.name),
-        el('small', {}, `${number.format(i.quantity)} × ${money.format(i.price)}`)),
-      el('span', { className: 'amount' }, money.format(i.quantity * i.price)),
+        el('small', {}, i.price ? `${number.format(i.quantity)} × ${money.format(i.price)}` : `${number.format(i.quantity)} × sin precio`)),
+      button(`Ver precios de ${i.name}` + (i.price ? `. Total ${money.format(i.quantity * i.price)}` : ''), 'tag', () => showPrices(l, i),
+        i.price ? money.format(i.quantity * i.price) : 'Precios'),
       button('Eliminar ' + i.name, 'remove', () => deleteItem(l, i), '×'));
+  }
+
+  // ---------- Paltita, la guía ----------
+
+  const API = 'https://lista-super-sync.netlify.app/api/';
+  const MARKET_KEY = 'lista-super-mercado';
+  const $guide = document.getElementById('guide');
+  const $ask = document.getElementById('guide-ask');
+  const $cart = document.getElementById('cart');
+  const PLACES = { feria: 'la feria', super: 'el súper', carniceria: 'la carnicería', panaderia: 'la panadería' };
+  const PLACE_TITLES = { feria: 'Feria libre', super: 'Supermercado', carniceria: 'Carnicería', panaderia: 'Panadería' };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  let market = null; // Precios de ODEPA de la última semana.
+  let said = null; // Lo último que comentó sobre un cambio; si no hay, describe la lista.
+
+  async function loadMarket() {
+    const saved = stored(MARKET_KEY);
+    market = saved && Guia.cleanMarket(saved.data);
+    if (market) render();
+    if (market && Date.now() - saved.at < 12 * 3600e3 && saved.at <= Date.now()) return;
+    try {
+      const res = await fetch(API + 'mercado');
+      const data = res.ok && Guia.cleanMarket(await res.json());
+      if (!data) return;
+      market = data;
+      localStorage.setItem(MARKET_KEY, JSON.stringify({ at: Date.now(), data }));
+      render();
+    } catch (e) { /* Sin conexión se usan los últimos precios guardados. */ }
+  }
+
+  const priceOf = (name) => (market ? Guia.market(name, market.products) : null);
+  const week = () => {
+    const day = s => new Date(s + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
+    return `semana del ${day(market.from)} al ${day(market.to)}`;
+  };
+
+  // Lo que comenta al mirar la pantalla, si no acaba de pasar nada.
+  function look(l) {
+    if (!l) return { mood: 'happy', text: lists.length
+      ? 'Hola, soy Paltita. Abre una lista y la reviso contigo.'
+      : 'Hola, soy Paltita, tu guía de súper. Crea una lista y te ayudo a comprar mejor.' };
+    if (!l.items.length) return { mood: 'happy', text: 'El estante está vacío. ¿Qué falta en casa?' };
+    const s = Core.summary(l);
+    const left = l.items.filter(i => !i.checked);
+    if (s.over) return { mood: 'worried', text: `Te pasaste por ${money.format(-s.remaining)}. ¿Algo puede esperar?` };
+    if (!left.length) return { mood: 'party', text: `¡Todo al carrito! Gastaste ${money.format(s.spent)}.` };
+    if (s.plannedExceeds) return { mood: 'worried', text: `Con todo lo anotado te pasarías por ${money.format(s.planned - l.budget)}. Veamos dónde ahorrar.` };
+    const feria = market ? Guia.plan(left, market.products).feria : [];
+    if (feria.length) {
+      const names = feria.slice(0, 2).map(x => x.item.name).join(' y ');
+      return { mood: 'happy', text: feria.length < 3
+        ? `En la feria suele salir más barato: ${names}.`
+        : `${plural(feria.length, 'producto sale', 'productos salen')} mejor en la feria, como ${names}.` };
+    }
+    return { mood: 'happy', text: `Voy mirando tu lista. ${left.length === 1 ? 'Falta' : 'Faltan'} ${plural(left.length, 'producto', 'productos')}.` };
+  }
+
+  function renderGuide(l) {
+    const { mood, text } = said || look(l);
+    $guide.className = mood;
+    const $text = document.getElementById('guide-text');
+    if ($text.textContent !== text) $text.textContent = text;
+    $ask.textContent = l && l.items.length ? '¿Dónde conviene?' : 'Consejos para ahorrar';
+    $cart.hidden = !l;
+    $cart.querySelector('b').textContent = l ? l.items.filter(i => i.checked).length : '';
+  }
+
+  function say(text, mood) {
+    said = { text, mood: mood || 'happy' };
+    renderGuide(lists.find(l => l.id === currentId()));
+    if (!calm.matches) $guide.querySelector('svg').animate(
+      [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], { duration: 420 });
+  }
+
+  function reactToAdd(l, i) {
+    const m = priceOf(i.name);
+    const s = Core.summary(l);
+    const node = place(i.id, true);
+    if (node && !calm.matches) node.animate([{ transform: 'translateY(-50px) scale(1.5)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+    if (node) lookAt(node.getBoundingClientRect());
+    if (s.plannedExceeds) return say(`Con ${i.name} te pasarías por ${money.format(s.planned - l.budget)}.`, 'worried');
+    if (m && m.best) {
+      const top = m.places[m.places.length - 1];
+      return say(`${m.name}: ${money.format(m.places[0].price)} en ${PLACES[m.best]} y ${money.format(top.price)} en ${PLACES[top.place]}, por ${m.unit}.`);
+    }
+    say(`${i.name}, anotado. ${Guia.info(i.name).tip}`);
+  }
+
+  function reactToCheck(l, i) {
+    const s = Core.summary(l);
+    if (!i.checked) return say(`${i.name} vuelve al estante.`);
+    said = null;
+    const now = look(l);
+    const left = l.items.filter(x => !x.checked).length;
+    if (s.over || !left) return say(now.text, now.mood);
+    say(`¡${i.name} al carrito! ${left === 1 ? 'Falta' : 'Faltan'} ${plural(left, 'producto', 'productos')} y te ${s.remaining === 1 ? 'queda' : 'quedan'} ${money.format(s.remaining)}.`);
+  }
+
+  // El artículo en el estante, o su dibujo en la fila si ya está comprado.
+  function place(id, asNode) {
+    const node = [...$detail.querySelectorAll('.shelf [data-id]')].find(n => n.dataset.id === id);
+    return asNode ? node : node && node.getBoundingClientRect();
+  }
+
+  // El artículo vuela entre el estante y el carrito.
+  function fly(i, from) {
+    const cart = $cart.getBoundingClientRect();
+    lookAt(cart);
+    const start = i.checked ? from : cart;
+    const end = i.checked ? cart : place(i.id);
+    if (calm.matches || !start || !end) return;
+    const node = el('span', { className: 'fly', 'aria-hidden': 'true' }, Guia.info(i.name).emoji);
+    document.body.append(node);
+    const x = end.left - start.left;
+    const y = end.top - start.top;
+    node.style.left = start.left + 'px';
+    node.style.top = start.top + 'px';
+    node.animate([
+      { transform: 'none' },
+      { transform: `translate(${x / 2}px, ${Math.min(0, y) - 50}px) scale(1.5) rotate(20deg)`, offset: .5 },
+      { transform: `translate(${x}px, ${y}px) scale(.6)` },
+    ], { duration: 620, easing: 'ease-in-out' }).finished.catch(() => {}).then(() => node.remove());
+  }
+
+  // Los ojos siguen lo que se toca.
+  function lookAt(to) {
+    const face = document.getElementById('guide-face').getBoundingClientRect();
+    if (!face.width) return;
+    const x = to.left + (to.width || 0) / 2 - (face.left + face.width / 2);
+    const y = to.top + (to.height || 0) / 2 - (face.top + face.height * .4);
+    const far = Math.hypot(x, y) || 1;
+    const k = Math.min(1, far / 60) * 3.6 / far;
+    $guide.querySelector('.g-pupils').style.transform = `translate(${x * k}px, ${y * k}px)`;
+  }
+  const lookAtPointer = e => lookAt({ left: e.clientX, top: e.clientY });
+  addEventListener('pointermove', lookAtPointer, { passive: true });
+  addEventListener('pointerdown', lookAtPointer, { passive: true });
+  document.addEventListener('focusin', e => { if (!$guide.contains(e.target)) lookAt(e.target.getBoundingClientRect()); });
+
+  const outside = (text, href) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
+
+  // Ventana de lectura, sin formulario.
+  function openSheet(title, ...children) {
+    const close = button('Cerrar', 'primary', () => $dialog.close());
+    $dialog.setAttribute('aria-labelledby', 'dialog-title');
+    show($dialog, el('h2', { id: 'dialog-title', tabIndex: -1 }, title), ...children, el('div', { className: 'actions' }, close));
+    if (!$dialog.open) $dialog.showModal();
+    $dialog.scrollTop = 0;
+    document.getElementById('dialog-title').focus();
+  }
+
+  const source = () => el('p', { className: 'note' },
+    'Promedios de la Región Metropolitana, ' + week() + '. Fuente: ', outside('ODEPA', 'https://datos.odepa.gob.cl/dataset/precios-consumidor'), ', Ministerio de Agricultura (CC BY). En cada local pueden variar.');
+
+  const otherChains = () => el('p', { className: 'note' },
+    'Para comparar Lider, Jumbo, Santa Isabel, Unimarc, Tottus, aCuenta y Alvi por comuna, usa el ',
+    outside('cotizador del SERNAC', 'https://www.sernac.cl/app/cotizador-alimentos/'), '. Puede no cubrir todos los productos o comunas.');
+
+  const advice = () => el('ul', { className: 'advice' },
+    ...['Compara por kilo, litro o unidad, no por envase.',
+      'Compra fruta y verdura de temporada. La feria suele bajar los precios al cierre.',
+      'Come antes de ir y sigue la lista: evitas las compras por antojo.',
+      'Mira arriba y abajo en la góndola: lo más caro suele ir a la altura de los ojos.',
+      'Un “2 x” conviene solo si vas a usar los dos.'].map(t => el('li', {}, t)));
+
+  function askGuide() {
+    const l = lists.find(x => x.id === currentId());
+    if (!l || !l.items.length) {
+      return openSheet('Consejos para ahorrar', advice(), otherChains());
+    }
+    const left = l.items.filter(i => !i.checked);
+    const items = left.length ? left : l.items;
+    if (!market) {
+      return openSheet('¿Dónde me conviene comprar?',
+        el('p', {}, 'Ahora no tengo los precios de la semana. Se cargan cuando hay conexión.'), advice(), otherChains());
+    }
+    const p = Guia.plan(items, market.products);
+    const line = ({ item, m }) => el('li', {},
+      el('button', { type: 'button', className: 'pick', on: { click: () => showPrices(l, item) } },
+        el('span', {}, `${Guia.info(item.name).emoji} ${item.name}`),
+        el('small', {}, m
+          ? m.places.map(x => `${PLACE_TITLES[x.place]} ${money.format(x.price)}`).join(' · ') + ` por ${m.unit}`
+          : 'Buscar precios en Jumbo')),
+      m && m.best ? el('b', { className: 'less' }, `−${m.less} %`) : null);
+    const group = (title, rows) => (rows.length ? el('section', { className: 'group' }, el('h3', {}, title), el('ul', {}, ...rows.map(line))) : null);
+    openSheet('¿Dónde me conviene comprar?',
+      group('🧺 Feria libre', p.feria), group('🛒 Supermercado', p.super),
+      group('🥩 Carnicería', p.carniceria), group('🥖 Panadería', p.panaderia),
+      group('⚖️ Cuesta casi lo mismo', p.same), group('🔎 Sin comparación entre lugares', p.unknown),
+      source(), otherChains());
+  }
+  document.getElementById('guide-face').addEventListener('click', askGuide);
+  $ask.addEventListener('click', askGuide);
+
+  // Precios de un artículo: referencia semanal y productos de Jumbo.
+  async function showPrices(l, i) {
+    const m = priceOf(i.name);
+    const use = (price, unit) => {
+      const item = l.items.find(x => x.id === i.id);
+      $dialog.close();
+      if (!item) return;
+      item.price = price;
+      item.t = stamp(item.t);
+      save();
+      say(`Anoté ${money.format(price)} por ${unit}. Revisa que la cantidad esté en esa medida.`);
+    };
+    const top = m && m.places[m.places.length - 1].price;
+    const bars = m && el('section', { className: 'group' },
+      el('h3', {}, `${m.name}, precio por ${m.unit}`),
+      ...m.places.map(x => {
+        const bar = el('span', { className: 'bar-fill' + (x.place === m.best ? ' best' : '') });
+        bar.style.width = Math.round(x.price / top * 100) + '%';
+        return el('div', { className: 'compare' },
+          el('span', {}, PLACE_TITLES[x.place]), el('b', {}, money.format(x.price)),
+          button(`Usar ${money.format(x.price)} de ${PLACE_TITLES[x.place]}`, 'use', () => use(x.price, m.unit), 'Usar'),
+          el('span', { className: 'bar-track', 'aria-hidden': 'true' }, bar));
+      }),
+      el('p', { className: 'verdict' }, m.best ? `Conviene ${PLACES[m.best]}: ${m.less} % menos.`
+        : m.places.length > 1 ? 'Cuesta casi lo mismo. Elige por calidad y cercanía.' : `Solo hay precio de referencia en ${PLACES[m.places[0].place]}.`),
+      source());
+    const results = el('div', { role: 'status' }, el('p', {}, 'Buscando en Jumbo…'));
+    openSheet(`${Guia.info(i.name).emoji} ${i.name}`,
+      el('p', { className: 'tip' }, Guia.info(i.name).tip), bars,
+      el('section', { className: 'group' }, el('h3', {}, 'En Jumbo, hoy'), results), otherChains());
+
+    const web = 'https://www.jumbo.cl/busqueda?ft=' + encodeURIComponent(i.name);
+    let found;
+    try {
+      const res = await fetch(API + 'precios?q=' + encodeURIComponent(i.name.slice(0, 60)));
+      if (!res.ok) throw new Error(res.status);
+      found = (await res.json()).products.filter(p => Guia.isMatch(i.name, p.name));
+    } catch (e) {
+      show(results, el('p', {}, 'No se pudo consultar ahora. ', outside('Buscar en jumbo.cl', web)));
+      return;
+    }
+    if (!found.length) {
+      show(results, el('p', {}, 'No encontré un producto con ese nombre. ', outside('Buscar en jumbo.cl', web)));
+      return;
+    }
+    const best = Guia.cheapest(found);
+    show(results,
+      el('ul', {}, ...[...found].sort((a, b) => (b === best) - (a === best)).slice(0, 6).map(p => {
+        const price = p.byKilo ? p.unit.price : p.price;
+        const unit = p.byKilo ? 'kilo' : 'envase';
+        return el('li', { className: 'product' },
+          el('div', {},
+            p === best ? el('b', { className: 'less' }, `Menor precio por ${p.unit.of}`) : null,
+            p.url ? outside(p.name, p.url) : el('span', {}, p.name),
+            el('small', {}, `${money.format(price)}${p.byKilo ? ' el kilo' : ''}`,
+              p.was ? el('s', {}, ' ' + money.format(p.was)) : null,
+              p.unit && !p.byKilo ? ` · ${money.format(p.unit.price)} por ${p.unit.of}` : null)),
+          button(`Usar ${money.format(price)} de ${p.name}`, 'use', () => use(price, unit), 'Usar'));
+      })),
+      el('p', { className: 'note' }, 'Precios de ', outside('jumbo.cl', web), '. Pueden cambiar según el local. Al buscar se envía solo el nombre del artículo.'));
   }
 
   // ---------- Diálogos ----------
@@ -268,7 +554,11 @@
         if (i) Object.assign(i, r.value, { t: stamp(i.t) });
         else {
           const c = stamp(Math.max(0, ...l.items.map(x => x.c)));
-          l.items.push({ id: newId(), ...r.value, checked: false, c, t: c });
+          const item = { id: newId(), ...r.value, checked: false, c, t: c };
+          l.items.push(item);
+          save();
+          reactToAdd(l, item);
+          return;
         }
         save();
       },
@@ -464,7 +754,7 @@
     toastTimer = setTimeout(hide, 6000);
   }
 
-  addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+  addEventListener('hashchange', () => { said = null; render(); scrollTo(0, 0); });
   // Otra pestaña guardó cambios o cambió el código.
   addEventListener('storage', e => {
     if (e.key === KEY || e.key === GONE_KEY) absorb(load());
@@ -472,6 +762,7 @@
   });
   render();
 
+  loadMarket();
   sync();
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });

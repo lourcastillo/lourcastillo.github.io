@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lista Súper</title>
-<meta name="description" content="Listas de la compra con presupuesto.">
+<meta name="description" content="Listas de la compra con presupuesto y una guía de precios.">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://lista-super-sync.netlify.app; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f4f5f0" media="(prefers-color-scheme: light)">
@@ -22,10 +22,38 @@
   <section id="home" aria-labelledby="home-title"></section>
   <main id="detail"></main>
 </div>
+<aside id="guide" aria-label="Paltita, tu guía de súper">
+  <button type="button" id="guide-face" aria-label="Preguntar a Paltita dónde conviene comprar">
+    <svg viewBox="0 0 100 116" aria-hidden="true">
+      <path class="g-arm g-left" d="M20 74 Q6 72 7 58" fill="none" stroke="#3f5a1c" stroke-width="6" stroke-linecap="round"/>
+      <path class="g-arm g-right" d="M80 74 Q94 72 93 58" fill="none" stroke="#3f5a1c" stroke-width="6" stroke-linecap="round"/>
+      <path d="M36 106v7M64 106v7" stroke="#3f5a1c" stroke-width="7" stroke-linecap="round"/>
+      <path d="M50 12C69 12 73 32 79 50C85 63 88 70 88 78C88 97 72 109 50 109C28 109 12 97 12 78C12 70 15 63 21 50C27 32 31 12 50 12Z" fill="#3f5a1c"/>
+      <path d="M50 19C64 19 67 36 72 52C78 65 81 71 81 78C81 93 68 102 50 102C32 102 19 93 19 78C19 71 22 65 28 52C33 36 36 19 50 19Z" fill="#e6f29a"/>
+      <path d="M50 25C60 25 63 40 68 55C73 66 75 72 75 78C75 90 64 96 50 96C36 96 25 90 25 78C25 72 27 66 32 55C37 40 40 25 50 25Z" fill="#f4f8c9"/>
+      <circle cx="50" cy="83" r="13" fill="#8a5a2b"/><path d="M42 79q3-6 9-6" stroke="#c08a50" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M29 24Q50 2 71 24Z" fill="#12160c"/><path d="M41 12.5Q45 20 43 24H57Q55 20 59 12.5Q50 8 41 12.5Z" fill="#d4fa4c"/><path d="M24 25Q50 17 76 25" stroke="#12160c" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <g class="g-eyes">
+        <circle cx="41" cy="44" r="8.5" fill="#fff" stroke="#12160c" stroke-width="1.5"/><circle cx="59" cy="44" r="8.5" fill="#fff" stroke="#12160c" stroke-width="1.5"/>
+        <g class="g-pupils"><circle cx="41" cy="44" r="4.5" fill="#12160c"/><circle cx="59" cy="44" r="4.5" fill="#12160c"/><circle cx="42.5" cy="42.5" r="1.4" fill="#fff"/><circle cx="60.5" cy="42.5" r="1.4" fill="#fff"/></g>
+      </g>
+      <circle cx="33" cy="56" r="4" fill="#f2a98c"/><circle cx="67" cy="56" r="4" fill="#f2a98c"/>
+      <path class="g-happy" d="M43 57Q50 65 57 57" stroke="#12160c" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path class="g-party" d="M41 56H59Q58 67 50 67Q42 67 41 56Z" fill="#12160c"/>
+      <path class="g-worried" d="M44 62Q50 56 56 62" stroke="#12160c" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="guide-bubble">
+    <p id="guide-text" aria-live="polite"></p>
+    <button type="button" id="guide-ask" class="link">¿Dónde me conviene comprar?</button>
+  </div>
+  <div id="cart" aria-hidden="true"><span>🛒</span><b></b></div>
+</aside>
 <dialog id="dialog"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>Esta app necesita JavaScript.</noscript>
 <script src="core.js"></script>
+<script src="guia.js"></script>
 <script src="sync.js"></script>
 <script src="app.js"></script>
 </body>

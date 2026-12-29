@@ -56,7 +56,6 @@ h1, .bar h2 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.
 .check input:checked::after { content: ""; width: 7px; height: 13px; border: solid #12160c; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
 .item { flex: 1; min-width: 0; min-height: 60px; display: grid; align-content: center; text-align: left; padding: 8px 0; overflow-wrap: anywhere; }
 .done .item span { text-decoration: line-through; color: var(--muted); }
-.amount { flex: none; padding-left: 8px; font-variant-numeric: tabular-nums; }
 #home footer { margin-top: 16px; text-align: center; }
 #home footer .link { display: block; margin: 0 auto; }
 .status { min-height: 20px; margin: 0; color: var(--muted); font-size: 14px; }
@@ -94,3 +93,71 @@ dialog p { margin: 0 0 12px; overflow-wrap: anywhere; }
   #detail > * { max-width: 720px; margin-left: auto; margin-right: auto; }
   .active { border-color: var(--accent); }
 }
+
+/* ---------- Supermercado ---------- */
+.awning { height: 30px; margin-bottom: 14px; border-radius: 10px 10px 0 0; background: repeating-linear-gradient(90deg, var(--accent) 0 24px, #fff 24px 48px); border-top: 5px solid #12160c;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 12px) no-repeat, radial-gradient(circle 12px at 12px 0, #000 98%, transparent) 0 100% / 24px 12px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 12px) no-repeat, radial-gradient(circle 12px at 12px 0, #000 98%, transparent) 0 100% / 24px 12px repeat-x; }
+.stand .awning { position: relative; margin-bottom: -12px; }
+.shelf { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 10px; min-height: 58px; padding: 24px 14px 6px; background: var(--line); border-bottom: 9px solid #a8763e; border-radius: 0 0 6px 6px; font-size: 28px; line-height: 1.2; }
+.shelf small { align-self: center; }
+.emoji { flex: none; width: 28px; margin-right: 10px; font-size: 23px; text-align: center; }
+.done .emoji { opacity: .45; }
+.peek { font-size: 17px; letter-spacing: 3px; }
+.peek i { font-style: normal; }
+.fly { position: fixed; z-index: 5; font-size: 28px; line-height: 1.2; pointer-events: none; }
+
+#guide { position: sticky; top: env(safe-area-inset-top); z-index: 2; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 8px 0; background: var(--bg); }
+body > #guide { display: none; }
+#guide-face { flex: none; width: 74px; padding: 0; }
+#guide svg { display: block; width: 100%; overflow: visible; }
+#guide-bubble { position: relative; flex: 1; min-width: 0; padding: 10px 14px 0; border-radius: 16px; background: var(--card); overflow-wrap: anywhere; }
+#guide-bubble::before { content: ""; position: absolute; left: -7px; top: 26px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); }
+#guide-text { position: relative; margin: 0; font-size: 15px; }
+#guide .link { font-weight: 600; text-align: left; }
+#cart { position: relative; flex: none; font-size: 34px; line-height: 1; }
+#cart[hidden] { display: none; }
+#cart b { position: absolute; top: -8px; right: -6px; min-width: 22px; padding: 0 5px; border-radius: 11px; background: var(--accent); color: var(--on-accent); font-size: 13px; line-height: 22px; text-align: center; }
+.g-party, .g-worried, .party .g-happy, .worried .g-happy { display: none; }
+.party .g-party, .worried .g-worried { display: inline; }
+.g-pupils { transition: transform .15s ease-out; }
+.g-eyes { transform-origin: 50px 44px; animation: blink 5s infinite; }
+.g-arm { transform-origin: 20px 74px; }
+.g-right { transform-origin: 80px 74px; animation: wave 3.6s ease-in-out infinite; }
+.party .g-arm { animation: wave .5s ease-in-out infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
+@keyframes wave { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(16deg); } 90% { transform: rotate(-10deg); } }
+@media (prefers-reduced-motion: reduce) { .g-eyes, .g-arm, .g-right, .party .g-arm { animation: none; } .g-pupils { transition: none; } }
+@media (max-height: 480px) { #guide { position: static; } }
+
+/* Boleta */
+.summary { padding-bottom: 16px; border-radius: 16px 16px 0 0;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 0 100% / 16px 8px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 0 100% / 16px 8px repeat-x; }
+
+/* Etiqueta de precio */
+.tag { flex: none; min-height: 44px; margin-left: 8px; padding: 0 10px 0 22px; background: linear-gradient(var(--accent) 0 0) center / 100% 30px no-repeat; color: var(--on-accent); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+  clip-path: polygon(12px 7px, 100% 7px, 100% calc(100% - 7px), 12px calc(100% - 7px), 0 50%); position: relative; }
+.tag::before { content: ""; position: absolute; left: 10px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--card); }
+.tag:focus-visible { clip-path: none; }
+.done .tag { opacity: .6; }
+
+/* Precios y consejos */
+.group { margin-bottom: 18px; }
+.group h3 { margin: 0 0 6px; font-size: 17px; }
+.group li { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.pick { flex: 1; min-width: 0; min-height: 52px; padding: 8px 0; display: grid; text-align: left; overflow-wrap: anywhere; }
+.less { flex: none; justify-self: start; padding: 2px 9px; border-radius: 11px; background: var(--accent); color: var(--on-accent); font-size: 14px; }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; margin-bottom: 8px; }
+.bar-track { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 5px; background: var(--muted); }
+.bar-fill.best { background: #7fa000; }
+.use { min-width: 60px; min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+dialog .verdict { margin: 10px 0 4px; font-weight: 700; }
+dialog .note { color: var(--muted); font-size: 14px; }
+dialog a { color: inherit; }
+.product > div { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 10px 0; overflow-wrap: anywhere; }
+.advice { margin-bottom: 16px; list-style: disc; padding-left: 20px; }
+.advice li { margin-bottom: 8px; }
+#dialog-title:focus { outline: 0; }
+@media (max-width: 360px) { .items .emoji { display: none; } #guide { gap: 10px; } #guide-face { width: 62px; } .compare { font-size: 15px; } }
