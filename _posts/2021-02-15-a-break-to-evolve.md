@@ -3,7 +3,6 @@ layout: post-light-feature
 title: A break to evolve
 description: "It was not an easy decision to make but really healing"
 categories: articles
-comments: true
 date: 2021-02-15
 image: 
         feature: FamilyTime.jpg

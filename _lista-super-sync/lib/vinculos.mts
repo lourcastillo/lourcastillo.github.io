@@ -15,6 +15,7 @@ const reply = (status: number, body: unknown) =>
 const slot = (time: number) => Math.floor(time / LIFE_MS);
 
 export default async (req: Request, context: { params: Record<string, string> }) => {
+  if (req.method !== "POST") return reply(405, { error: "method" });
   const { id = "", action = "" } = context.params;
   if (!ID.test(id)) return reply(400, { error: "id" });
   const store = getStore({ name: "vinculos", consistency: "strong" });
@@ -57,10 +58,4 @@ export default async (req: Request, context: { params: Record<string, string> })
   const exp = now + LIFE_MS;
   const { modified } = await store.set(keys[0], JSON.stringify({ data: body.data, exp }), { onlyIfNew: true });
   return modified ? reply(200, { life: LIFE_MS }) : reply(409, { error: "exists" });
-};
-
-export const config = {
-  path: "/api/vinculos/:id/:action",
-  method: ["POST"],
-  rateLimit: { action: "rate_limit", aggregateBy: ["ip", "domain"], windowSize: 60, windowLimit: 20 },
 };

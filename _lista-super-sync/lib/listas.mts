@@ -37,15 +37,16 @@ export default async (req: Request, context: { params: Record<string, string> })
   }
   const base = body?.base ?? null;
   if (typeof body?.data !== "string" || !/^[A-Za-z0-9+/]+=*$/.test(body.data)) return reply(400, { error: "data" });
-  if (base !== null && typeof base !== "string") return reply(400, { error: "base" });
+  if (base !== null && (typeof base !== "string" || !base)) return reply(400, { error: "base" });
+
+  // Una copia nueva necesita el permiso de otra que ya existió: la que tuvo antes este equipo.
+  // Así solo la crean los equipos vinculados alguna vez.
+  if (!(await store.getMetadata(id))) {
+    const from = String(body.from ?? "");
+    if (!/^[0-9a-f]{64}$/.test(from) || !(await store.getMetadata(from))) return reply(403, { error: "permit" });
+  }
 
   // Solo guarda si nadie más escribió desde que este equipo leyó.
   const { modified } = await store.set(id, body.data, base === null ? { onlyIfNew: true } : { onlyIfMatch: base });
   return modified ? reply(200, { ok: true }) : reply(409, { error: "changed" });
-};
-
-export const config = {
-  path: "/api/listas/:id",
-  method: ["GET", "POST"],
-  rateLimit: { action: "rate_limit", aggregateBy: ["ip", "domain"], windowSize: 60, windowLimit: 60 },
 };
