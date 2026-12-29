@@ -1,23 +1,46 @@
+# Comprueba que el sitio se puede construir antes de publicarlo.
+# No publica nada: de eso se encarga GitHub Pages.
 name: Jekyll site CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Si llega un cambio nuevo a la misma rama, cancela la revisión anterior.
+concurrency:
+  group: jekyll-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v2
-    - name: Build the site in the jekyll/builder container
-      run: |
-        docker run \
-        -v ${{ github.workspace }}:/srv/jekyll -v ${{ github.workspace }}/_site:/srv/jekyll/_site \
-        jekyll/builder:latest /bin/bash -c "chmod -R 777 /srv/jekyll && jekyll build --future"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Instala las versiones de Gemfile.lock y las guarda para la próxima vez.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Construir el sitio
+        run: bundle exec jekyll build --future
+        env:
+          JEKYLL_GITHUB_TOKEN: ${{ github.token }}
+      - name: Comprobar las páginas principales
+        run: |
+          for page in index.html 404.html about/index.html articles/index.html portafolio/index.html lista-super/index.html; do
+            test -s "_site/$page" || { echo "::error::Falta $page"; exit 1; }
+          done
+      - name: Comprobar el JavaScript
+        run: |
+          for file in assets/js/*.js lista-super/*.js .github/scripts/*.mjs; do
+            node --check "$file" || exit 1
+          done
