@@ -1,6 +1,6 @@
-# Servicios de Lista Súper
+# Servicio de Lista Súper
 
-Guarda en Netlify (equipo personal `lourcastillo`, proyecto `lista-super-lourcastillo`) las listas de `/lista-super/` para que coincidan entre equipos. Jekyll no publica esta carpeta porque empieza con `_`.
+Guarda en la nube las listas de `/lista-super/` para que coincidan entre equipos. Jekyll no publica esta carpeta porque empieza con `_`.
 
 - Los equipos comparten una clave que la app no muestra. Con ella cifra las listas antes de enviarlas: el servicio solo guarda texto cifrado y nunca recibe la clave.
 - `GET /api/listas/:id` devuelve `{ etag, data }`, 404 si no hay nada o 410 si la copia se borró.
@@ -12,12 +12,7 @@ Guarda en Netlify (equipo personal `lourcastillo`, proyecto `lista-super-lourcas
 
 ## Precios para la guía
 
-- `GET /api/mercado`, sin parámetros, resume los precios semanales de ODEPA (CC BY) en la Región Metropolitana, por feria libre, supermercado, carnicería y panadería. Lee solo el final del archivo del año.
-- `GET /api/precios?q=` busca un artículo en el catálogo público de Jumbo. Su `ai.txt` pide atribución: la app la muestra.
-
-No usan IA ni guardan lo que se busca. Netlify guarda copias de las respuestas: 12 horas y 1 hora.
-
-El plan gratis de Netlify permite dos límites de consultas por proyecto. Por eso hay solo dos funciones, `equipos` y `guia`; el resto del código está en `lib/`.
+No pasan por este servicio. La app consulta directo a Jumbo (`lista-super/jumbo.js`) y lee el resumen de ODEPA de la rama `precios`, que actualiza `.github/workflows/precios.yml`.
 
 Este servicio se publica aparte del sitio: fusionar un PR no lo actualiza.
 

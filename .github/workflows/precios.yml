@@ -1,0 +1,32 @@
+# Deja los precios semanales de ODEPA en la rama "precios", que lee Lista Súper.
+# No publica el sitio.
+name: Precios de ODEPA
+
+on:
+  schedule:
+    - cron: '17 9 * * 1,3,6'
+  push:
+    branches: [main]
+    paths: ['.github/scripts/mercado.mjs', '.github/workflows/precios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: precios
+
+jobs:
+  precios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/scripts/mercado.mjs "$RUNNER_TEMP/mercado.json"
+      - name: Guardar si cambió
+        run: |
+          git fetch origin precios && git checkout -B precios FETCH_HEAD || { git checkout --orphan precios && git rm -rfq .; }
+          cp "$RUNNER_TEMP/mercado.json" mercado.json
+          git add mercado.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Precios de ODEPA'
+          git push origin precios

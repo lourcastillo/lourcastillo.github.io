@@ -202,7 +202,9 @@
 
   // ---------- Paltita, la guía ----------
 
-  const API = Sync.service; // null: sin servicio, la app no llama a nadie.
+  const API = Sync.service; // null: sin servicio no hay sincronización.
+  // Resumen semanal de ODEPA que prepara .github/workflows/precios.yml.
+  const MARKET_URL = 'https://raw.githubusercontent.com/lourcastillo/lourcastillo.github.io/precios/mercado.json';
   const MARKET_KEY = 'lista-super-mercado';
   const $guide = document.getElementById('guide');
   const $ask = document.getElementById('guide-ask');
@@ -219,10 +221,9 @@
     const saved = stored(MARKET_KEY);
     market = saved && Guia.cleanMarket(saved.data);
     if (market) render();
-    if (!API) return;
     if (market && Date.now() - saved.at < 12 * 3600e3 && saved.at <= Date.now()) return;
     try {
-      const res = await fetch(API + 'mercado');
+      const res = await fetch(MARKET_URL, { credentials: 'omit' });
       const data = res.ok && Guia.cleanMarket(await res.json());
       if (!data) return;
       market = data;
@@ -263,7 +264,7 @@
     $guide.className = mood;
     const $text = document.getElementById('guide-text');
     if ($text.textContent !== text) $text.textContent = text;
-    $ask.textContent = l && l.items.length && (market || API) ? '¿Dónde conviene?' : 'Consejos para ahorrar';
+    $ask.textContent = l && l.items.length ? '¿Dónde conviene?' : 'Consejos para ahorrar';
     $cart.hidden = !l;
     $cart.querySelector('b').textContent = l ? l.items.filter(i => i.checked).length : '';
   }
@@ -368,7 +369,7 @@
 
   function askGuide() {
     const l = lists.find(x => x.id === currentId());
-    if (!l || !l.items.length || (!market && !API)) {
+    if (!l || !l.items.length) {
       return openSheet('Consejos para ahorrar', advice(), otherChains());
     }
     const left = l.items.filter(i => !i.checked);
@@ -421,18 +422,15 @@
       el('p', { className: 'verdict' }, m.best ? `Conviene ${PLACES[m.best]}: ${m.less} % menos.`
         : m.places.length > 1 ? 'Cuesta casi lo mismo. Elige por calidad y cercanía.' : `Solo hay precio de referencia en ${PLACES[m.places[0].place]}.`),
       source());
-    const web = 'https://www.jumbo.cl/busqueda?ft=' + encodeURIComponent(i.name);
-    const results = el('div', { role: 'status' }, el('p', {}, API ? 'Buscando en Jumbo…' : outside('Buscar en jumbo.cl', web)));
+    const web = Jumbo.page(i.name);
+    const results = el('div', { role: 'status' }, el('p', {}, 'Buscando en Jumbo…'));
     openSheet(`${Guia.info(i.name).emoji} ${i.name}`,
       el('p', { className: 'tip' }, Guia.info(i.name).tip), bars,
-      el('section', { className: 'group' }, el('h3', {}, API ? 'En Jumbo, hoy' : 'En Jumbo'), results), otherChains());
+      el('section', { className: 'group' }, el('h3', {}, 'En Jumbo, hoy'), results), otherChains());
 
-    if (!API) return;
     let found;
     try {
-      const res = await fetch(API + 'precios?q=' + encodeURIComponent(i.name.slice(0, 60)));
-      if (!res.ok) throw new Error(res.status);
-      found = (await res.json()).products.filter(p => Guia.isMatch(i.name, p.name));
+      found = (await Jumbo.search(i.name)).filter(p => Guia.isMatch(i.name, p.name));
     } catch (e) {
       show(results, el('p', {}, 'No se pudo consultar ahora. ', outside('Buscar en jumbo.cl', web)));
       return;
@@ -891,9 +889,9 @@
     const part = (title, ...text) => el('section', { className: 'group' }, el('h3', {}, title), ...text.map(t => el('p', {}, t)));
     openSheet('Privacidad',
       part('Qué se guarda', 'Tus listas, presupuestos y precios quedan en este equipo. La app no pide nombre, correo ni ubicación, y no usa publicidad, estadísticas ni inteligencia artificial.'),
-      part('Si sincronizas', 'Se guarda además una copia cifrada en Netlify, una empresa de Estados Unidos, solo para que tus equipos muestren lo mismo. La clave está en tus equipos: el servicio no puede leer las listas.'),
-      part('Si buscas precios', 'El nombre del artículo que consultas pasa por nuestro servicio en Netlify y llega a Jumbo. No se envían tus listas.'),
-      part('Datos de conexión', 'GitHub, que publica esta página, y Netlify reciben tu dirección IP, como cualquier sitio que visitas.'),
+      part('Si sincronizas', 'Se guarda además una copia cifrada en un servicio de alojamiento en la nube, en Estados Unidos, solo para que tus equipos muestren lo mismo. La clave está en tus equipos: el servicio no puede leer las listas.'),
+      part('Si buscas precios', 'Al tocar una etiqueta de precio, tu equipo consulta a Jumbo con el nombre de ese artículo. No se envían tus listas.'),
+      part('Datos de conexión', 'GitHub, que publica esta página y los precios de ODEPA, recibe tu dirección IP, como cualquier sitio que visitas. También la recibe el servicio en la nube si sincronizas, y Jumbo si buscas precios.'),
       part('Cómo borrar tus datos', 'Las listas se eliminan con la × de cada una. La copia de internet se borra en “Dejar de sincronizar”, con la opción “Todos, y borrar la copia”.'),
       el('p', { className: 'note' }, 'Dudas o solicitudes sobre tus datos: usa el contacto de ', outside('lourcastillo.github.io', '/'), '.'));
   }
