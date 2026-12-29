@@ -1,5 +1,5 @@
 // Copias cifradas de las listas y códigos temporales para vincular equipos.
-// Netlify permite dos límites de consultas por proyecto en el plan gratis: uno aquí y otro en guia.mts.
+// Un solo límite de consultas: el plan gratis admite dos por proyecto.
 import listas from "../../lib/listas.mts";
 import vinculos from "../../lib/vinculos.mts";
 
