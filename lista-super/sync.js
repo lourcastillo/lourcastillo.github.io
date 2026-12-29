@@ -3,7 +3,9 @@
 (function () {
   'use strict';
 
-  const API = 'https://lista-super-sync.netlify.app/api/listas/';
+  // Dirección del servicio, terminada en /api/. null lo apaga: nada sale del equipo.
+  // Debe estar también en connect-src de index.html.
+  const service = 'https://lista-super-lourcastillo.netlify.app/api/';
   const LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const LENGTH = 20;
 
@@ -21,7 +23,7 @@
   async function open(code) {
     const id = Array.from(new Uint8Array(await hash('lista-super id ' + code)), b => b.toString(16).padStart(2, '0')).join('');
     const key = await crypto.subtle.importKey('raw', await hash('lista-super key ' + code), 'AES-GCM', false, ['encrypt', 'decrypt']);
-    return { url: API + id, key };
+    return { url: service + 'listas/' + id, key };
   }
 
   async function seal(key, value) {
@@ -67,5 +69,5 @@
     return true;
   }
 
-  window.Sync = { newCode, showCode, readCode, open, read, write };
+  window.Sync = { service, newCode, showCode, readCode, open, read, write };
 })();

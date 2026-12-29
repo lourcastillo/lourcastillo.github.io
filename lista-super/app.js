@@ -183,7 +183,7 @@
 
   // ---------- Paltita, la guía ----------
 
-  const API = 'https://lista-super-sync.netlify.app/api/';
+  const API = Sync.service; // null: sin servicio, la app no llama a nadie.
   const MARKET_KEY = 'lista-super-mercado';
   const $guide = document.getElementById('guide');
   const $ask = document.getElementById('guide-ask');
@@ -200,6 +200,7 @@
     const saved = stored(MARKET_KEY);
     market = saved && Guia.cleanMarket(saved.data);
     if (market) render();
+    if (!API) return;
     if (market && Date.now() - saved.at < 12 * 3600e3 && saved.at <= Date.now()) return;
     try {
       const res = await fetch(API + 'mercado');
@@ -243,7 +244,7 @@
     $guide.className = mood;
     const $text = document.getElementById('guide-text');
     if ($text.textContent !== text) $text.textContent = text;
-    $ask.textContent = l && l.items.length ? '¿Dónde conviene?' : 'Consejos para ahorrar';
+    $ask.textContent = l && l.items.length && (market || API) ? '¿Dónde conviene?' : 'Consejos para ahorrar';
     $cart.hidden = !l;
     $cart.querySelector('b').textContent = l ? l.items.filter(i => i.checked).length : '';
   }
@@ -348,7 +349,7 @@
 
   function askGuide() {
     const l = lists.find(x => x.id === currentId());
-    if (!l || !l.items.length) {
+    if (!l || !l.items.length || (!market && !API)) {
       return openSheet('Consejos para ahorrar', advice(), otherChains());
     }
     const left = l.items.filter(i => !i.checked);
@@ -401,12 +402,13 @@
       el('p', { className: 'verdict' }, m.best ? `Conviene ${PLACES[m.best]}: ${m.less} % menos.`
         : m.places.length > 1 ? 'Cuesta casi lo mismo. Elige por calidad y cercanía.' : `Solo hay precio de referencia en ${PLACES[m.places[0].place]}.`),
       source());
-    const results = el('div', { role: 'status' }, el('p', {}, 'Buscando en Jumbo…'));
+    const web = 'https://www.jumbo.cl/busqueda?ft=' + encodeURIComponent(i.name);
+    const results = el('div', { role: 'status' }, el('p', {}, API ? 'Buscando en Jumbo…' : outside('Buscar en jumbo.cl', web)));
     openSheet(`${Guia.info(i.name).emoji} ${i.name}`,
       el('p', { className: 'tip' }, Guia.info(i.name).tip), bars,
-      el('section', { className: 'group' }, el('h3', {}, 'En Jumbo, hoy'), results), otherChains());
+      el('section', { className: 'group' }, el('h3', {}, API ? 'En Jumbo, hoy' : 'En Jumbo'), results), otherChains());
 
-    const web = 'https://www.jumbo.cl/busqueda?ft=' + encodeURIComponent(i.name);
+    if (!API) return;
     let found;
     try {
       const res = await fetch(API + 'precios?q=' + encodeURIComponent(i.name.slice(0, 60)));
@@ -633,7 +635,7 @@
   }
 
   async function sync() {
-    if (!code) return;
+    if (!code || !API) return;
     if (syncing) { again = true; return; }
     syncing = true;
     try {
@@ -649,7 +651,7 @@
 
   function syncSoon(ms) {
     clearTimeout(syncTimer);
-    if (code) syncTimer = setTimeout(sync, ms);
+    if (code && API) syncTimer = setTimeout(sync, ms);
   }
 
   // Actualiza solo el texto, para no redibujar la pantalla.
@@ -671,6 +673,8 @@
   }
 
   function syncPanel() {
+    // El código guardado se conserva para retomar la sincronización más adelante.
+    if (!API) return code ? [el('p', { className: 'status' }, 'Sincronización en pausa. Tus listas siguen en este equipo.')] : [];
     if (!code) return [
       button('Sincronizar mis equipos', 'link', startSync),
       button('Ya tengo un código', 'link', joinSync),
