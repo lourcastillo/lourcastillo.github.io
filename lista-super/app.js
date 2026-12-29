@@ -110,7 +110,7 @@
 
   const credits = () => el('p', { className: 'credits' },
     `© ${2026} `,
-    el('a', { href: 'https://www.psep.cl/', target: '_blank', rel: 'noopener' }, 'psep.cl'),
+    el('a', { href: 'https://www.psep.cl/', target: '_blank', rel: 'noopener noreferrer' }, 'psep.cl'),
     '. Créditos por el desarrollo.');
 
   function listCard(l, open) {
@@ -341,7 +341,7 @@
   addEventListener('pointerdown', lookAtPointer, { passive: true });
   document.addEventListener('focusin', e => { if (!$guide.contains(e.target)) lookAt(e.target.getBoundingClientRect()); });
 
-  const outside = (text, href) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
+  const outside = (text, href) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 
   // Ventana de lectura, sin formulario.
   function openSheet(title, ...children) {
@@ -397,7 +397,7 @@
   $ask.addEventListener('click', askGuide);
 
   // Precios de un artículo: referencia semanal y productos de Jumbo.
-  async function showPrices(l, i) {
+  function showPrices(l, i) {
     const m = priceOf(i.name);
     const use = (price, unit) => {
       const item = l.items.find(x => x.id === i.id);
@@ -422,12 +422,19 @@
       el('p', { className: 'verdict' }, m.best ? `Conviene ${PLACES[m.best]}: ${m.less} % menos.`
         : m.places.length > 1 ? 'Cuesta casi lo mismo. Elige por calidad y cercanía.' : `Solo hay precio de referencia en ${PLACES[m.places[0].place]}.`),
       source());
-    const web = Jumbo.page(i.name);
-    const results = el('div', { role: 'status' }, el('p', {}, 'Buscando en Jumbo…'));
+    const results = el('div', { role: 'status' });
+    const ask = el('div', {},
+      el('p', { className: 'note' }, `Jumbo recibirá el nombre “${i.name}” y tu dirección IP. Nada más de tu lista.`),
+      button(`Buscar ${i.name} en Jumbo`, 'primary wide', () => { ask.remove(); results.tabIndex = -1; results.focus(); searchJumbo(i, results, use); }, 'Buscar en Jumbo'));
     openSheet(`${Guia.info(i.name).emoji} ${i.name}`,
       el('p', { className: 'tip' }, Guia.info(i.name).tip), bars,
-      el('section', { className: 'group' }, el('h3', {}, 'En Jumbo, hoy'), results), otherChains());
+      el('section', { className: 'group' }, el('h3', {}, 'En Jumbo, hoy'), ask, results), otherChains());
+  }
 
+  // Consulta a Jumbo. Se llama solo cuando la persona toca “Buscar en Jumbo”.
+  async function searchJumbo(i, results, use) {
+    const web = Jumbo.page(i.name);
+    show(results, el('p', {}, 'Buscando en Jumbo…'));
     let found;
     try {
       found = (await Jumbo.search(i.name)).filter(p => Guia.isMatch(i.name, p.name));
@@ -453,7 +460,7 @@
               p.unit && !p.byKilo ? ` · ${money.format(p.unit.price)} por ${p.unit.of}` : null)),
           button(`Usar ${money.format(price)} de ${p.name}`, 'use', () => use(price, unit), 'Usar'));
       })),
-      el('p', { className: 'note' }, 'Precios de ', outside('jumbo.cl', web), '. Pueden cambiar según el local. Al buscar se envía solo el nombre del artículo.'));
+      el('p', { className: 'note' }, 'Precios de ', outside('jumbo.cl', web), '. Pueden cambiar según el local.'));
   }
 
   // ---------- Diálogos ----------
@@ -858,6 +865,16 @@
     });
   }
 
+  // Borra la copia de internet, y la nueva si un cambio de clave quedó a medias.
+  async function closeCopies() {
+    const next = Sync.readCode(String(stored(NEXT_KEY) || ''));
+    try {
+      for (const c of [code, next].filter(Boolean)) await Sync.close(await Sync.open(c));
+    } catch (e) {
+      return { field: 'what', error: 'No se pudo borrar la copia. Intenta de nuevo con internet.' };
+    }
+  }
+
   function stopSync() {
     openDialog({
       title: '¿Dejar de sincronizar?',
@@ -869,12 +886,8 @@
       accept: 'Dejar de sincronizar', danger: true,
       submit: async v => {
         if (v.what === 'all') {
-          const next = Sync.readCode(String(stored(NEXT_KEY) || ''));
-          try {
-            for (const c of [code, next].filter(Boolean)) await Sync.close(await Sync.open(c));
-          } catch (e) {
-            return { field: 'what', error: 'No se pudo borrar la copia. Intenta de nuevo con internet.' };
-          }
+          const failed = await closeCopies();
+          if (failed) return failed;
           keep(NEXT_KEY, null);
           toast('Copia de internet borrada');
         }
@@ -885,14 +898,52 @@
     });
   }
 
+  // Quita del equipo todo lo que guardó la app. Queda solo el permiso para volver a
+  // sincronizar: sin él, quien borra su único equipo no podría crear otra copia.
+  function wipeDevice() {
+    const linked = Boolean(code && API);
+    openDialog({
+      title: '¿Borrar todo de este equipo?',
+      text: 'Se eliminarán tus listas, precios y ajustes de este equipo. No se puede deshacer.' +
+        (linked ? ' Tus otros equipos conservan sus listas.' : ' Si no están en otro equipo, se pierden.'),
+      fields: linked ? [{
+        name: 'what', label: 'Copia cifrada de internet',
+        options: [{ value: 'keep', label: 'Conservarla para mis otros equipos' }, { value: 'all', label: 'Borrarla también' }],
+      }] : [],
+      accept: 'Borrar todo', danger: true,
+      submit: async v => {
+        if (v.what === 'all') {
+          const failed = await closeCopies();
+          if (failed) return failed;
+        }
+        lists = [];
+        gone = {};
+        market = null;
+        said = null;
+        setCode(null);
+        try {
+          for (const key of Object.keys(localStorage)) if (key.startsWith('lista-super') && key !== PERMIT_KEY) localStorage.removeItem(key);
+        } catch (e) {
+          return { error: 'No se pudo borrar en este equipo.' };
+        }
+        Theme.set('auto');
+        history.replaceState(null, '', '#/');
+        render();
+        toast('Se borró todo de este equipo');
+      },
+    });
+  }
+
   function showPrivacy() {
     const part = (title, ...text) => el('section', { className: 'group' }, el('h3', {}, title), ...text.map(t => el('p', {}, t)));
     openSheet('Privacidad',
-      part('Qué se guarda', 'Tus listas, presupuestos y precios quedan en este equipo. La app no pide nombre, correo ni ubicación, y no usa publicidad, estadísticas ni inteligencia artificial.'),
-      part('Si sincronizas', 'Se guarda además una copia cifrada en un servicio de alojamiento en la nube, en Estados Unidos, solo para que tus equipos muestren lo mismo. La clave está en tus equipos: el servicio no puede leer las listas.'),
-      part('Si buscas precios', 'Al tocar una etiqueta de precio, tu equipo consulta a Jumbo con el nombre de ese artículo. No se envían tus listas.'),
+      part('Qué se guarda', 'Tus listas, presupuestos y precios quedan en este equipo. La app no pide nombre, correo ni ubicación, y no usa publicidad, estadísticas ni inteligencia artificial.',
+        'En el equipo se guardan sin cifrar: quien pueda abrirlo puede verlas. Protégelo con su código de bloqueo.'),
+      part('Si sincronizas', 'Se guarda además una copia cifrada en un servicio de alojamiento en la nube, en Estados Unidos, solo para que tus equipos muestren lo mismo. La clave está en tus equipos: el servicio no puede leer las listas. Sí puede saber cuándo te conectas y el tamaño aproximado de la copia, que se queda ahí hasta que la borres.'),
+      part('Si buscas precios', 'Tu equipo consulta a Jumbo solo si tocas “Buscar en Jumbo”, y envía el nombre de ese artículo. Las demás comparaciones se hacen en tu equipo.'),
       part('Datos de conexión', 'GitHub, que publica esta página y los precios de ODEPA, recibe tu dirección IP, como cualquier sitio que visitas. También la recibe el servicio en la nube si sincronizas, y Jumbo si buscas precios.'),
-      part('Cómo borrar tus datos', 'Las listas se eliminan con la × de cada una. La copia de internet se borra en “Dejar de sincronizar”, con la opción “Todos, y borrar la copia”.'),
+      part('Cómo borrar tus datos', 'El botón de abajo borra las listas, los precios y los ajustes de este equipo y, si quieres, la copia de internet. Queda solo un permiso para volver a sincronizar, que no abre tus listas.'),
+      button('Borrar todo de este equipo', 'link', () => { $dialog.close(); wipeDevice(); }),
       el('p', { className: 'note' }, 'Dudas o solicitudes sobre tus datos: usa el contacto de ', outside('lourcastillo.github.io', '/'), '.'));
   }
 
@@ -911,6 +962,8 @@
   addEventListener('hashchange', () => { said = null; render(); scrollTo(0, 0); });
   // Otra pestaña guardó cambios o cambió el código.
   addEventListener('storage', e => {
+    // Otra pestaña borró todo: se empieza de cero para no volver a guardar las listas.
+    if (e.key === null || (e.key === KEY && e.newValue === null)) return location.reload();
     if (e.key === KEY || e.key === GONE_KEY) absorb(load());
     if (e.key === CODE_KEY) { code = Sync.readCode(String(stored(CODE_KEY) || '')); render(); sync(); }
   });
