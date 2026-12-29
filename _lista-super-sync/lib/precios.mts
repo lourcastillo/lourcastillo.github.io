@@ -55,9 +55,3 @@ export default async (req: Request) => {
     return Response.json({ error: "jumbo" }, { status: 502, headers });
   }
 };
-
-export const config = {
-  path: "/api/precios",
-  method: ["GET"],
-  rateLimit: { action: "rate_limit", aggregateBy: ["ip", "domain"], windowSize: 60, windowLimit: 40 },
-};

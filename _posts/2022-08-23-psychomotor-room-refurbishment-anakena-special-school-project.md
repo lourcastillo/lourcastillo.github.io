@@ -3,7 +3,6 @@ layout: post-light-feature
 title: Psychomotor Room Refurbishment Anakena Elementary Special School
 description: "Project to enhancement the life quality of spaces for neurodivergent children"
 categories: articles
-comments: true
 date: 2022-08-23
 image: 
         feature: anakena.jpg
