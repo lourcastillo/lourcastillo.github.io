@@ -73,10 +73,26 @@
 
   const portfolioLink = () => el('a', { className: 'portfolio', href: '/portafolio/#projects' }, '← Volver al Portfolio');
 
+  function themePicker() {
+    const box = el('div', { className: 'theme', role: 'group', 'aria-label': 'Tema' });
+    const choices = [['auto', 'Tema automático, igual que el equipo', 'Auto'], ['light', 'Tema claro', 'Claro'], ['dark', 'Tema oscuro', 'Oscuro']];
+    const mark = theme => [...box.children].forEach((b, n) => b.setAttribute('aria-pressed', String(choices[n][0] === theme)));
+    box.append(...choices.map(([theme, label, text]) => {
+      const b = button(label, '', () => {
+        if (!Theme.set(theme)) toast('No se pudo guardar en este equipo');
+        mark(theme);
+      }, text);
+      b.title = label;
+      return b;
+    }));
+    mark(Theme.get());
+    return box;
+  }
+
   function renderHome(open) {
     const sorted = [...lists].sort((a, b) => b.createdAt - a.createdAt);
     show($home,
-      portfolioLink(),
+      el('div', { className: 'top' }, portfolioLink(), themePicker()),
       el('header', { className: 'bar' },
         el('h1', { id: 'home-title' }, 'Listas de la compra'),
         button('Crear lista', 'add', newList, '+')),
