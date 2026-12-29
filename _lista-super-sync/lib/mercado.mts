@@ -61,8 +61,10 @@ export function summarize(all: Row[]) {
   return { from: week, to: rows[0]?.end, products };
 }
 
-export default async () => {
+export default async (req: Request) => {
   const headers: Record<string, string> = { "access-control-allow-origin": ORIGIN, "cache-control": "no-store" };
+  // Con parámetros, cada dirección distinta evitaría la copia guardada en Netlify.
+  if (new URL(req.url).search) return Response.json({ error: "query" }, { status: 400, headers });
   try {
     const res = await fetch(`${DATA}/api/3/action/package_show?id=precios-consumidor`, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error("catálogo " + res.status);
@@ -83,10 +85,4 @@ export default async () => {
     console.error("odepa", String(e));
     return Response.json({ error: "odepa" }, { status: 502, headers });
   }
-};
-
-export const config = {
-  path: "/api/mercado",
-  method: ["GET"],
-  rateLimit: { action: "rate_limit", aggregateBy: ["ip", "domain"], windowSize: 60, windowLimit: 30 },
 };

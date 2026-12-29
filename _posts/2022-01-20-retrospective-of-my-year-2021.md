@@ -3,7 +3,6 @@ layout: post-light-feature
 title: Retrospective of my year 2021
 description: "My experiences and thoughts as a mother and an IT professional during the pandemic year"
 categories: articles
-comments: true
 date: 2022-01-20
 image: 
         feature: pandemic.jpg

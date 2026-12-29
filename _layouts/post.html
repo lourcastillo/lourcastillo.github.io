@@ -16,4 +16,3 @@ layout: default
   {% if page.previous %}<a href="{{ page.previous.url | relative_url }}"><span>Older</span>{{ page.previous.title }}</a>{% endif %}
   {% if page.next %}<a href="{{ page.next.url | relative_url }}"><span>Newer</span>{{ page.next.title }}</a>{% endif %}
 </nav>
-{% if page.comments %}<section class="comments"><button class="btn ghost" id="show-comments" type="button">Show comments</button><div id="disqus_thread"></div></section>{% endif %}

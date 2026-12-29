@@ -5,7 +5,8 @@
   const GONE_KEY = 'lista-super-gone';
   const CODE_KEY = 'lista-super-code';
   const NEXT_KEY = 'lista-super-code-next'; // Clave nueva mientras se cambia la actual.
-  const CLOSED_KEY = 'lista-super-cerrada'; // Otro equipo cerró la sincronización.
+  const CLOSED_KEY = 'lista-super-cerrada'; // true si otro equipo cerró la sincronización; 'denied' si falta permiso.
+  const PERMIT_KEY = 'lista-super-permiso'; // Id de la última copia usada: permite crear otra. No abre las listas.
   const $home = document.getElementById('home');
   const $detail = document.getElementById('detail');
   const $dialog = document.getElementById('dialog');
@@ -624,6 +625,7 @@
   let syncing = false;
   let again = false;
   let syncTimer;
+  const NEEDS_CODE = 'Este equipo aún no tiene permiso para sincronizar. Pide un código a alguien que ya sincronice y toca “Tengo un código”.';
 
   // Incorpora cambios de otro equipo. Conserva los objetos actuales porque un
   // diálogo abierto puede estar editándolos.
@@ -649,10 +651,11 @@
     for (let tries = 0; tries < 6; tries++) {
       const saved = await Sync.read(box);
       if (withCode !== code) return;
+      if (saved) keep(PERMIT_KEY, box.id);
       if (saved) absorb(Core.cleanState(saved.value));
       const mine = { lists, gone };
       if (saved && snapshot(mine) === snapshot(Core.cleanState(saved.value))) return;
-      if (await Sync.write(box, saved ? saved.etag : null, mine)) return;
+      if (await Sync.write(box, saved ? saved.etag : null, mine, stored(PERMIT_KEY))) return keep(PERMIT_KEY, box.id);
     }
     throw new Error('busy');
   }
@@ -667,6 +670,7 @@
       status = 'Sincronizado a las ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
     } catch (e) {
       if (e.closed && mine === code) closedElsewhere();
+      else if (e.denied && mine === code) endSync('denied');
       else status = 'Sin sincronizar. Se reintentará con conexión.';
     }
     syncing = false;
@@ -713,7 +717,12 @@
   function closedElsewhere() {
     const next = Sync.readCode(String(stored(NEXT_KEY) || ''));
     if (next) return useNext(next);
-    keep(CLOSED_KEY, true);
+    endSync(true);
+  }
+
+  // Deja de sincronizar y explica por qué. Las listas siguen en el equipo.
+  function endSync(reason) {
+    keep(CLOSED_KEY, reason);
     setCode(null);
   }
 
@@ -721,7 +730,7 @@
     // La clave guardada se conserva para retomar la sincronización más adelante.
     if (!API) return code ? [el('p', { className: 'status' }, 'Sincronización en pausa. Tus listas siguen en este equipo.')] : [];
     if (!code) return [
-      stored(CLOSED_KEY) ? el('p', { className: 'hint' }, 'La sincronización se cerró desde otro equipo. Tus listas siguen aquí. Para retomarla, pide un código en ese equipo y toca “Tengo un código”.') : null,
+      stored(CLOSED_KEY) ? el('p', { className: 'hint' }, stored(CLOSED_KEY) === 'denied' ? NEEDS_CODE : 'La sincronización se cerró desde otro equipo. Tus listas siguen aquí. Para retomarla, pide un código en ese equipo y toca “Tengo un código”.') : null,
       button('Sincronizar mis equipos', 'link', startSync),
       button('Tengo un código', 'link', joinSync),
     ];
@@ -739,10 +748,20 @@
       title: 'Sincronizar mis equipos',
       text: 'Se guardará en internet una copia cifrada de tus listas, para verlas iguales en los equipos que vincules. Puedes borrarla cuando quieras. Hazlo en un solo equipo; en los demás usa “Tengo un código”.',
       accept: 'Sincronizar',
-      submit: () => {
-        setCode(Sync.newCode());
+      submit: async () => {
+        const next = Sync.newCode();
+        try {
+          const box = await Sync.open(next);
+          await Sync.write(box, null, { lists, gone }, stored(PERMIT_KEY));
+          if (!$dialog.open) return Sync.close(box).catch(() => {}); // Canceló mientras se guardaba.
+          keep(PERMIT_KEY, box.id);
+        } catch (e) {
+          return { error: e.denied ? NEEDS_CODE : 'No se pudo sincronizar. Intenta de nuevo con internet.' };
+        }
+        setCode(next);
         sync();
-        setTimeout(shareCode);
+        // Después de cerrarse esta ventana: si no, su aviso de cierre anularía el código.
+        $dialog.addEventListener('close', shareCode, { once: true });
       },
     });
   }

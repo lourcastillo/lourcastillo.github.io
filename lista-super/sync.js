@@ -82,10 +82,12 @@
   }
 
   // true si guardó; false si otro equipo guardó antes.
-  async function write(box, etag, value) {
+  // Una copia nueva necesita "from", el id de otra que ya existió. El error lleva denied si falta.
+  async function write(box, etag, value, from) {
     // Sin Content-Type JSON para que el navegador no haga una consulta previa.
-    const res = await request(box.url, { method: 'POST', body: JSON.stringify({ base: etag, data: await seal(box.key, value) }) });
+    const res = await request(box.url, { method: 'POST', body: JSON.stringify({ base: etag, data: await seal(box.key, value), from: from || undefined }) });
     if (res.status === 409) return false;
+    if (res.status === 403) throw Object.assign(new Error('denied'), { denied: true });
     if (!res.ok) throw new Error('write ' + res.status);
     return true;
   }

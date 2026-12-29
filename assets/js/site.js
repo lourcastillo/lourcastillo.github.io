@@ -110,15 +110,4 @@
       });
     }
   }
-
-  // Articles: load Disqus only when asked
-  if ($('show-comments')) {
-    $('show-comments').addEventListener('click', function () {
-      var d = document.createElement('script');
-      d.src = 'https://lourcastillo.disqus.com/embed.js';
-      d.setAttribute('data-timestamp', String(+new Date()));
-      document.body.appendChild(d);
-      this.remove();
-    });
-  }
 })();
