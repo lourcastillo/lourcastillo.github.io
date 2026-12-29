@@ -2,9 +2,11 @@
 
 Guarda en Netlify (equipo personal `lourcastillo`, proyecto `lista-super-lourcastillo`) las listas de `/lista-super/` para que coincidan entre equipos. Jekyll no publica esta carpeta porque empieza con `_`.
 
-- Los equipos se vinculan con un código. La app cifra las listas con ese código antes de enviarlas: el servicio solo guarda texto cifrado y nunca recibe el código.
-- `GET /api/listas/:id` devuelve `{ etag, data }`, o 404.
+- Los equipos comparten una clave que la app no muestra. Con ella cifra las listas antes de enviarlas: el servicio solo guarda texto cifrado y nunca recibe la clave.
+- `GET /api/listas/:id` devuelve `{ etag, data }`, 404 si no hay nada o 410 si la copia se borró.
 - `POST /api/listas/:id` recibe `{ base, data }`. `base` es el `etag` leído, o `null` si es nuevo. Responde 409 si otro equipo guardó antes; la app combina los cambios y reintenta.
+- `POST /api/listas/:id` con `{ close: true }` borra la copia. Queda una marca para que un equipo desactualizado no la vuelva a crear.
+- `POST /api/vinculos/:id/crear`, `/usar` y `/anular` manejan los códigos temporales para vincular un equipo: sirven una vez y vencen a los 5 minutos. El servicio guarda la clave cifrada con el código, nunca el código. Solo se crean para una copia que existe.
 
 ## Precios para la guía
 

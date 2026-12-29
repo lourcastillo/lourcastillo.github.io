@@ -4,6 +4,8 @@
   const KEY = 'lista-super-v1';
   const GONE_KEY = 'lista-super-gone';
   const CODE_KEY = 'lista-super-code';
+  const NEXT_KEY = 'lista-super-code-next'; // Clave nueva mientras se cambia la actual.
+  const CLOSED_KEY = 'lista-super-cerrada'; // Otro equipo cerró la sincronización.
   const $home = document.getElementById('home');
   const $detail = document.getElementById('detail');
   const $dialog = document.getElementById('dialog');
@@ -102,7 +104,7 @@
       sorted.length
         ? el('ul', { className: 'cards' }, ...sorted.map(l => listCard(l, open)))
         : el('p', { className: 'empty' }, 'Aún no hay listas. Toca + para crear una.'),
-      el('footer', {}, ...syncPanel(), credits()));
+      el('footer', {}, ...syncPanel(), button('Privacidad', 'link', showPrivacy), credits()));
   }
 
   const credits = () => el('p', { className: 'credits' },
@@ -461,6 +463,8 @@
   function openDialog({ title, text, fields = [], accept = 'Aceptar', danger, submit }) {
     const inputs = {};
     const errors = {};
+    const alertText = id => el('small', { id, className: 'over', role: 'alert' });
+    const general = alertText('dialog-error'); // Errores que no son de un campo.
     const rows = fields.map(f => {
       const id = 'f-' + f.name;
       const input = f.options
@@ -469,7 +473,7 @@
       if (f.numeric) input.setAttribute('inputmode', 'decimal');
       input.setAttribute('aria-describedby', id + '-e');
       inputs[f.name] = input;
-      errors[f.name] = el('small', { id: id + '-e', className: 'over', role: 'alert' });
+      errors[f.name] = alertText(id + '-e');
       return el('div', { className: 'field' }, el('label', { htmlFor: id }, f.label), input, errors[f.name]);
     });
     const form = el('form', {
@@ -477,6 +481,7 @@
       on: {
         submit: async e => {
           e.preventDefault();
+          general.textContent = '';
           for (const k in errors) { errors[k].textContent = ''; inputs[k].removeAttribute('aria-invalid'); }
           const values = {};
           for (const k in inputs) values[k] = inputs[k].value;
@@ -486,6 +491,7 @@
           send.disabled = false;
           if (!form.isConnected || !$dialog.open) return;
           if (!bad) return $dialog.close();
+          if (!bad.field) { general.textContent = bad.error; return; }
           errors[bad.field].textContent = bad.error;
           inputs[bad.field].setAttribute('aria-invalid', 'true');
           inputs[bad.field].focus();
@@ -494,7 +500,7 @@
     },
       el('h2', { id: 'dialog-title' }, title),
       text ? el('p', {}, text) : null,
-      ...rows,
+      ...rows, general,
       el('div', { className: 'actions' },
         button('Cancelar', 'plain', () => $dialog.close()),
         el('button', { type: 'submit', className: danger ? 'danger' : 'primary' }, accept)));
@@ -637,8 +643,9 @@
 
   const snapshot = state => JSON.stringify(Core.merge(state, { lists: [], gone: {} }, Date.now()));
 
-  async function exchange(withCode) {
-    const box = await Sync.open(withCode);
+  // Junta las listas de este equipo con la copia de internet. Con "to", las lleva a otra clave.
+  async function exchange(withCode, to) {
+    const box = await Sync.open(to || withCode);
     for (let tries = 0; tries < 6; tries++) {
       const saved = await Sync.read(box);
       if (withCode !== code) return;
@@ -651,14 +658,16 @@
   }
 
   async function sync() {
-    if (!code || !API) return;
+    const mine = code;
+    if (!mine || !API) return;
     if (syncing) { again = true; return; }
     syncing = true;
     try {
-      await exchange(code);
+      await exchange(mine);
       status = 'Sincronizado a las ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
     } catch (e) {
-      status = 'Sin sincronizar. Se reintentará con conexión.';
+      if (e.closed && mine === code) closedElsewhere();
+      else status = 'Sin sincronizar. Se reintentará con conexión.';
     }
     syncing = false;
     showStatus();
@@ -676,28 +685,51 @@
     if (node) node.textContent = status;
   }
 
-  function setCode(value) {
-    code = value;
-    status = value ? 'Sincronizando…' : '';
+  const keep = (key, value) => {
     try {
-      if (value) localStorage.setItem(CODE_KEY, JSON.stringify(value));
-      else localStorage.removeItem(CODE_KEY);
+      if (value) localStorage.setItem(key, JSON.stringify(value));
+      else localStorage.removeItem(key);
     } catch (e) {
       toast('No se pudo guardar en este equipo');
     }
+  };
+
+  function setCode(value) {
+    code = value;
+    status = value ? 'Sincronizando…' : '';
+    keep(CODE_KEY, value);
+    if (value) keep(CLOSED_KEY, null);
     render();
   }
 
+  // Pasa a la clave nueva, cuya copia ya está en internet.
+  function useNext(next) {
+    setCode(next);
+    keep(NEXT_KEY, null);
+    syncSoon(200);
+  }
+
+  // Otro equipo cambió la clave o borró la copia.
+  function closedElsewhere() {
+    const next = Sync.readCode(String(stored(NEXT_KEY) || ''));
+    if (next) return useNext(next);
+    keep(CLOSED_KEY, true);
+    setCode(null);
+  }
+
   function syncPanel() {
-    // El código guardado se conserva para retomar la sincronización más adelante.
+    // La clave guardada se conserva para retomar la sincronización más adelante.
     if (!API) return code ? [el('p', { className: 'status' }, 'Sincronización en pausa. Tus listas siguen en este equipo.')] : [];
     if (!code) return [
+      stored(CLOSED_KEY) ? el('p', { className: 'hint' }, 'La sincronización se cerró desde otro equipo. Tus listas siguen aquí. Para retomarla, pide un código en ese equipo y toca “Tengo un código”.') : null,
       button('Sincronizar mis equipos', 'link', startSync),
-      button('Ya tengo un código', 'link', joinSync),
+      button('Tengo un código', 'link', joinSync),
     ];
     return [
+      Sync.wasShown(code) ? el('p', { className: 'hint' }, 'Tu clave de sincronización se podía ver en pantalla. Cámbiala para que la anterior deje de servir.') : null,
       el('p', { id: 'sync-status', className: 'status' }, status),
       button('Vincular otro equipo', 'link', shareCode),
+      button('Cambiar la clave', 'link', changeKey),
       button('Dejar de sincronizar', 'link', stopSync),
     ];
   }
@@ -705,8 +737,8 @@
   function startSync() {
     openDialog({
       title: 'Sincronizar mis equipos',
-      text: 'Tus listas se guardarán cifradas en internet y se verán iguales en los equipos que vincules. Hazlo en un solo equipo; en los demás usa “Ya tengo un código”.',
-      accept: 'Crear código',
+      text: 'Se guardará en internet una copia cifrada de tus listas, para verlas iguales en los equipos que vincules. Puedes borrarla cuando quieras. Hazlo en un solo equipo; en los demás usa “Tengo un código”.',
+      accept: 'Sincronizar',
       submit: () => {
         setCode(Sync.newCode());
         sync();
@@ -715,40 +747,96 @@
     });
   }
 
-  function shareCode() {
-    openDialog({
-      title: 'Vincular otro equipo',
-      text: 'En el otro equipo abre Lista Súper, toca “Ya tengo un código” y escribe este. Quien lo tenga puede ver y cambiar tus listas.',
-      fields: [{ name: 'code', label: 'Código', value: Sync.showCode(code) }],
-      accept: 'Copiar código',
-      submit: async v => {
+  // Muestra un código temporal. Al cerrar la ventana deja de servir.
+  async function shareCode() {
+    const box = el('div', { role: 'status' }, el('p', {}, 'Creando el código…'));
+    openSheet('Vincular otro equipo',
+      el('p', {}, 'En el otro equipo abre Lista Súper, toca “Tengo un código” y escribe este. Sirve una sola vez, para un equipo. No lo compartas con nadie más.'), box);
+    let offer = null;
+    let closed = false;
+    let timer;
+    $dialog.addEventListener('close', () => {
+      closed = true;
+      clearInterval(timer);
+      if (offer) offer.cancel();
+    }, { once: true });
+    try {
+      // La copia debe existir antes de ofrecerla.
+      await exchange(code);
+      offer = await Sync.offer(code);
+    } catch (e) {
+      show(box, el('p', { className: 'over' }, 'No se pudo crear el código. Intenta de nuevo con internet.'));
+      return;
+    }
+    if (closed) return offer.cancel();
+    const end = Date.now() + offer.life;
+    const left = el('p', { className: 'note' });
+    const tick = () => {
+      const s = Math.ceil((end - Date.now()) / 1000);
+      if (s > 0) {
+        left.textContent = `Vence en ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}. Deja esta ventana abierta hasta terminar.`;
+        return;
+      }
+      clearInterval(timer);
+      show(box, el('p', {}, 'El código venció. Cierra esta ventana y crea otro.'));
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+    // El contador queda fuera de la zona que se lee en voz alta, para no repetirlo cada segundo.
+    box.after(left);
+    show(box, el('p', { className: 'pass' }, offer.text),
+      button('Copiar código', 'link', async () => {
         try {
-          await navigator.clipboard.writeText(v.code);
+          await navigator.clipboard.writeText(offer.text);
           toast('Código copiado');
         } catch (e) {
-          return { field: 'code', error: 'No se pudo copiar. Escríbelo en el otro equipo.' };
+          toast('No se pudo copiar. Escríbelo en el otro equipo.');
         }
-      },
-    });
-    document.getElementById('f-code').readOnly = true;
+      }));
   }
 
   function joinSync() {
     openDialog({
-      title: 'Ya tengo un código',
-      text: 'Está en el otro equipo, en “Vincular otro equipo”. Las listas de los dos se juntarán.',
+      title: 'Tengo un código',
+      text: 'Créalo en el otro equipo, con “Vincular otro equipo”. Las listas de los dos se juntarán.',
       fields: [{ name: 'code', label: 'Código' }],
       accept: 'Vincular',
       submit: async v => {
-        const value = Sync.readCode(v.code);
-        if (!value) return { field: 'code', error: 'El código tiene 20 letras y números. Revisa que esté completo.' };
+        const pass = Sync.readPass(v.code);
+        if (!pass) return { field: 'code', error: 'El código tiene 12 letras y números. Los códigos más largos ya no se usan.' };
+        let value;
         try {
-          if (!await Sync.read(await Sync.open(value))) return { field: 'code', error: 'Ese código no existe. Revísalo en el otro equipo.' };
+          value = await Sync.claim(pass);
         } catch (e) {
-          return { field: 'code', error: 'No se pudo conectar. Intenta de nuevo con internet.' };
+          return { field: 'code', error: 'No se pudo vincular. Revisa tu conexión y crea otro código.' };
         }
+        if (!value) return { field: 'code', error: 'Ese código venció, ya se usó o tiene un error. Crea otro en el otro equipo.' };
         setCode(value);
         sync();
+      },
+    });
+  }
+
+  function changeKey() {
+    openDialog({
+      title: '¿Cambiar la clave?',
+      text: 'La clave actual dejará de servir y se borrará su copia de internet. Este equipo conserva todo y sigue sincronizando. Los demás conservan sus listas, pero tendrás que vincularlos otra vez.',
+      accept: 'Cambiar la clave',
+      submit: async () => {
+        const old = code;
+        // Se guarda antes de usarla: si algo se corta, el próximo intento sigue con la misma.
+        const next = Sync.readCode(String(stored(NEXT_KEY) || '')) || Sync.newCode();
+        keep(NEXT_KEY, next);
+        try {
+          await exchange(old);
+          await exchange(old, next);
+          await Sync.close(await Sync.open(old));
+        } catch (e) {
+          if (code === next) return;
+          if (!e.closed) return { error: 'No se pudo cambiar. La clave anterior sigue activa; intenta de nuevo con internet.' };
+        }
+        if (code !== next) useNext(next);
+        toast('Clave cambiada. La anterior ya no sirve.');
       },
     });
   }
@@ -756,10 +844,39 @@
   function stopSync() {
     openDialog({
       title: '¿Dejar de sincronizar?',
-      text: 'Este equipo conserva sus listas, pero ya no recibirá ni enviará cambios. Para volver a vincularlo necesitarás el código de otro equipo.',
+      text: 'Puedes desvincular solo este equipo o todos, borrando además la copia de internet. En los dos casos cada equipo conserva sus listas.',
+      fields: [{
+        name: 'what', label: 'Qué quieres hacer',
+        options: [{ value: 'one', label: 'Solo este equipo' }, { value: 'all', label: 'Todos, y borrar la copia' }],
+      }],
       accept: 'Dejar de sincronizar', danger: true,
-      submit: () => setCode(null),
+      submit: async v => {
+        if (v.what === 'all') {
+          const next = Sync.readCode(String(stored(NEXT_KEY) || ''));
+          try {
+            for (const c of [code, next].filter(Boolean)) await Sync.close(await Sync.open(c));
+          } catch (e) {
+            return { field: 'what', error: 'No se pudo borrar la copia. Intenta de nuevo con internet.' };
+          }
+          keep(NEXT_KEY, null);
+          toast('Copia de internet borrada');
+        }
+        setCode(null);
+        keep(CLOSED_KEY, null);
+        render();
+      },
     });
+  }
+
+  function showPrivacy() {
+    const part = (title, ...text) => el('section', { className: 'group' }, el('h3', {}, title), ...text.map(t => el('p', {}, t)));
+    openSheet('Privacidad',
+      part('Qué se guarda', 'Tus listas, presupuestos y precios quedan en este equipo. La app no pide nombre, correo ni ubicación, y no usa publicidad, estadísticas ni inteligencia artificial.'),
+      part('Si sincronizas', 'Se guarda además una copia cifrada en Netlify, una empresa de Estados Unidos, solo para que tus equipos muestren lo mismo. La clave está en tus equipos: el servicio no puede leer las listas.'),
+      part('Si buscas precios', 'El nombre del artículo que consultas pasa por nuestro servicio en Netlify y llega a Jumbo. No se envían tus listas.'),
+      part('Datos de conexión', 'GitHub, que publica esta página, y Netlify reciben tu dirección IP, como cualquier sitio que visitas.'),
+      part('Cómo borrar tus datos', 'Las listas se eliminan con la × de cada una. La copia de internet se borra en “Dejar de sincronizar”, con la opción “Todos, y borrar la copia”.'),
+      el('p', { className: 'note' }, 'Dudas o solicitudes sobre tus datos: usa el contacto de ', outside('lourcastillo.github.io', '/'), '.'));
   }
 
   // ---------- Avisos ----------

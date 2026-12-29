@@ -2,6 +2,8 @@ import { getStore } from "@netlify/blobs";
 
 const ORIGIN = "https://lourcastillo.github.io";
 const MAX_CHARS = 400_000;
+// Marca de una copia borrada. Impide que un equipo desactualizado la vuelva a crear.
+const CLOSED = "-";
 
 const reply = (status: number, body: unknown) =>
   Response.json(body, {
@@ -16,6 +18,7 @@ export default async (req: Request, context: { params: Record<string, string> })
 
   if (req.method === "GET") {
     const saved = await store.getWithMetadata(id);
+    if (saved?.data === CLOSED) return reply(410, { error: "closed" });
     return saved ? reply(200, { etag: saved.etag, data: saved.data }) : reply(404, { error: "none" });
   }
 
@@ -26,6 +29,11 @@ export default async (req: Request, context: { params: Record<string, string> })
     body = JSON.parse(text);
   } catch {
     return reply(400, { error: "json" });
+  }
+  // Borra la copia para siempre. Repetirlo no cambia nada.
+  if (body?.close === true) {
+    if (await store.get(id)) await store.set(id, CLOSED);
+    return reply(200, { ok: true });
   }
   const base = body?.base ?? null;
   if (typeof body?.data !== "string" || !/^[A-Za-z0-9+/]+=*$/.test(body.data)) return reply(400, { error: "data" });

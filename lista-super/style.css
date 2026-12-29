@@ -168,3 +168,5 @@ dialog a { color: inherit; }
 .advice li { margin-bottom: 8px; }
 #dialog-title:focus { outline: 0; }
 @media (max-width: 360px) { .items .emoji { display: none; } #guide { gap: 10px; } #guide-face { width: 62px; } .compare { font-size: 15px; } }
+.pass { margin: 4px 0; font: 700 26px/1.3 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; }
+#home footer .hint { text-align: left; }
