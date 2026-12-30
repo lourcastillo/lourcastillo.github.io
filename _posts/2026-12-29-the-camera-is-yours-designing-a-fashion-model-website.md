@@ -76,6 +76,8 @@ The screen size also changes the session. A computer has room for two looks side
 
 The site is available in 15 languages, from English and Italian to Japanese and Thai. One of them is Guaraní, *Avañe'ẽ*, which is spoken in Paraguay. In an international portfolio, it says where she comes from without a single extra sentence.
 
+On a personal note, I'm a Paraguayan living in Chile, and having Guaraní among the languages was a lovely surprise for me.
+
 Languages also test a design. Words get longer and buttons grow. Bodoni Moda and Jost don't include every alphabet, so I needed other typefaces for some languages, with a similar character. Even the language menu needs care: each language is written in its own script, so that people can recognize it.
 
 **Takeaway:** test your layout with a long language and with a different alphabet before you call it finished.
