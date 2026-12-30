@@ -641,7 +641,7 @@
   let again = false;
   let syncTimer;
   const PENDING = 'Sin sincronizar por ahora. Tus cambios están guardados aquí y se enviarán solos.';
-  const NEEDS_CODE = 'Este equipo aún no tiene permiso para sincronizar. Pide un código en un equipo que ya sincronice y toca “Usar en mis equipos”.';
+  const NEEDS_CODE = 'Este equipo no puede empezar la sincronización porque nunca se vinculó. Empieza en uno que ya haya sincronizado antes, con “Usar en mis equipos”, y escribe aquí el código que te dé.';
 
   // Incorpora cambios de otro equipo. Conserva los objetos actuales porque un
   // diálogo abierto puede estar editándolos.
@@ -743,11 +743,18 @@
     setCode(null);
   }
 
+  // Se queda hasta que se vuelva a sincronizar o se cierre. No supone que otro equipo siga
+  // sincronizando: quizás la copia se borró para todos.
+  const closedNotice = () => el('div', { className: 'hint' },
+    el('p', {}, stored(CLOSED_KEY) === 'denied' ? NEEDS_CODE
+      : 'Este equipo dejó de sincronizar porque desde otro se cambió la clave o se borró la copia. Tus listas siguen aquí. Si quieres retomarla, toca “Usar en mis equipos”.'),
+    button('Entendido, cerrar aviso', 'link', () => { keep(CLOSED_KEY, null); render(); }, 'Entendido'));
+
   function syncPanel() {
     // La clave guardada se conserva para retomar la sincronización más adelante.
     if (!API) return code ? [el('p', { className: 'status' }, 'Sincronización en pausa. Tus listas siguen en este equipo.')] : [];
     if (!code) return [
-      stored(CLOSED_KEY) ? el('p', { className: 'hint' }, stored(CLOSED_KEY) === 'denied' ? NEEDS_CODE : 'La sincronización se cerró desde otro equipo. Tus listas siguen aquí. Para retomarla, pide un código en ese equipo y toca “Usar en mis equipos”.') : null,
+      stored(CLOSED_KEY) ? closedNotice() : el('p', { className: 'status' }, 'Sincronización automática apagada'),
       button('Usar en mis equipos', 'link', chooseSync),
     ];
     return [
@@ -767,7 +774,7 @@
     openSheet('Usar en mis equipos',
       el('p', {}, 'Verás las mismas listas en tu iPhone, tu iPad u otro equipo.'),
       option('Mis listas están en este equipo', 'Te daré un código para escribirlo en el otro.', startSync),
-      option('Tengo un código', 'Lo creaste en el equipo que ya tiene las listas.', joinSync),
+      option('Tengo un código', 'Lo muestra el otro equipo, al tocar la opción de arriba o “Vincular otro equipo”.', joinSync),
       el('p', { className: 'note' }, 'La copia de internet va cifrada y solo tus equipos pueden leerla. Sin conexión, la app sigue funcionando.'));
   }
 
@@ -798,7 +805,7 @@
 
   function chooseFile() {
     openSheet('Pasar listas con un archivo',
-      el('p', {}, 'Sirve sin internet y sin dejar copias en la nube. Hazlo cada vez que quieras pasar los cambios.'),
+      el('p', {}, 'Sirve sin internet y sin dejar copias en la nube. Hazlo cada vez que quieras pasar los cambios: esto no activa la sincronización automática.'),
       option('Enviar mis listas', 'Por AirDrop o como prefieras.', sendFile),
       option('Recibir un archivo', 'Se juntará con las listas de este equipo.', receiveFile));
   }
