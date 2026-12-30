@@ -116,3 +116,9 @@ A shopping list can say a lot about a home: what you eat, what you spend, who yo
 - **Know the limits of your tests.** A simulated screen catches layout problems, but it isn't a real phone in a real supermarket.
 
 You can find Lista Súper in [my portfolio](/portafolio/#projects). And I still have one question for you: *palta* or *aguacate*? 🥑
+
+## Copyright
+
+Lista Súper is © 2026 [psep.cl](https://www.psep.cl/). All rights reserved. This article explains the ideas behind the app for educational purposes. It doesn't grant permission to copy, modify or redistribute the app, its code or its design.
+
+Price averages: [ODEPA](https://www.odepa.gob.cl/), Chilean Ministry of Agriculture (CC BY).
