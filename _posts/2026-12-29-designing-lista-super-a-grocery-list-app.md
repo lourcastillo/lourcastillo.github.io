@@ -119,6 +119,6 @@ You can find Lista Súper in [my portfolio](/portafolio/#projects). And I still 
 
 ## Copyright
 
-Lista Súper is © 2026 [psep.cl](https://www.psep.cl/). All rights reserved. This article explains the ideas behind the app for educational purposes. It doesn't grant permission to copy, modify or redistribute the app, its code or its design.
+Lista Súper is © 2026 [psep.cl](https://www.psep.cl/). Its design is © 2026 Lourdes Castillo. All rights reserved. This article explains the ideas behind the app for educational purposes. It doesn't grant permission to copy, modify or redistribute the app, its code or its design.
 
 Price averages: [ODEPA](https://www.odepa.gob.cl/), Chilean Ministry of Agriculture (CC BY).
