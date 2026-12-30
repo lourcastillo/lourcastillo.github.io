@@ -37,6 +37,21 @@ secrets="$secrets|AIza[0-9A-Za-z_-]{35}"                         # Google
 secrets="$secrets|xox[abprs]-[A-Za-z0-9-]{10}"                   # Slack
 secrets="$secrets|(^|[^A-Za-z0-9])nf[a-z]_[A-Za-z0-9_-]{30}"     # Netlify
 secrets="$secrets|(^|[^A-Za-z0-9+/])(IGQV|IGAA|EAA)[A-Za-z0-9]{60}" # Instagram, Facebook (no fuentes en base64)
+secrets="$secrets|(^|[^A-Za-z0-9])npm_[A-Za-z0-9]{36}"           # npm
+secrets="$secrets|(^|[^A-Za-z0-9])[sr]k_live_[A-Za-z0-9]{16}"    # Stripe
+secrets="$secrets|GOCSPX-[A-Za-z0-9_-]{20}"                      # Google OAuth
+secrets="$secrets|eyJ[A-Za-z0-9_-]{15,}\\.eyJ[A-Za-z0-9_-]{15,}\\." # JWT
+secrets="$secrets|://[^][:space:]/:@\"'<>]+:[^][:space:]/@\"'<>\${}]{6,}@" # dirección con contraseña
+
+# Contraseñas escritas en el código, como password = "...". Solo cuentan si tienen algún número.
+assigned="(passw(or)?d|secret|api[_-]?key|(access|auth)[_-]?token|contraseña)[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"'[:space:]]{8,}[\"']"
+
+has_secret() {
+  local text
+  text=$(cat)
+  printf '%s\n' "$text" | LC_ALL=C grep -aqE -e "$secrets" && return 0
+  printf '%s\n' "$text" | LC_ALL=C grep -aoiE -e "$assigned" | LC_ALL=C grep -aq '[0-9]'
+}
 
 has_ruby=1
 command -v ruby >/dev/null 2>&1 || has_ruby=0
@@ -45,7 +60,9 @@ skipped_syntax=0
 while IFS= read -r -d '' file; do
   case "$(basename "$file")" in
     .DS_Store) fail "$file: archivo de macOS que no va en el sitio" ;;
-    .env | .env.local | .env.production) fail "$file: suele contener contraseñas o claves" ;;
+    .env.example | .env.sample) ;;
+    .env | .env.*) fail "$file: suele contener contraseñas o claves" ;;
+    *.pem | *.key | *.p12 | *.pfx | id_rsa | id_ed25519) fail "$file: suele ser una clave privada" ;;
   esac
 
   size=$(git cat-file -s ":$file" 2>/dev/null) || continue
@@ -54,11 +71,11 @@ while IFS= read -r -d '' file; do
   fi
 
   # Solo las líneas nuevas, para no avisar por algo que ya estaba en el repositorio.
-  added=$(git diff --cached --no-color --no-ext-diff -U0 -- ":(literal)$file" |
+  added=$(git diff --cached --no-color --no-ext-diff --text -U0 -- ":(literal)$file" |
     LC_ALL=C grep -a '^+' | LC_ALL=C grep -av '^+++ ' | tr -d '\0')
 
   # No se muestra el valor encontrado, para no dejarlo en la terminal ni en registros.
-  if printf '%s\n' "$added" | LC_ALL=C grep -aqE -e "$secrets"; then
+  if printf '%s\n' "$added" | has_secret; then
     fail "$file: parece contener una clave o contraseña"
   fi
   if printf '%s\n' "$added" | LC_ALL=C grep -aqE '^\+(<<<<<<<|>>>>>>>) '; then
