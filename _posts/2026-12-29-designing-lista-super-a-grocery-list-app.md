@@ -11,9 +11,9 @@ At home we always forget something at the supermarket. That is how Lista Súper 
 
 A shopping list sounds like a beginner's exercise. Then you ask what happens when the supermarket has no signal, when two devices change the same list, or when someone types "1.500". This article walks through those questions and the decisions behind each answer. You don't need to be a developer to follow it.
 
-## Who did what
+## How it began
 
-My husband, from [psep.cl](https://www.psep.cl/), created the original Android app. I wanted it on my iPhone and iPad, and an Android app can't be installed there, so it needed a web version. That version was written with Claude, an AI assistant, starting from what the Android app already did.
+Lista Súper is a collaboration with [psep.cl](https://www.psep.cl/). It began as an Android app. I wanted it on my iPhone and iPad, and an Android app can't be installed there, so it needed a web version.
 
 My part was the design: what the app should look like, how it should behave, and what to change when something wasn't right.
 
@@ -46,7 +46,7 @@ The playful parts sit on top of some quieter decisions. Buttons are large enough
 
 My first idea was an AI guide that knew everything about the supermarkets in Santiago. When I had to choose, I went without it. Paltita doesn't hold a conversation. She uses published prices and tips that were written in advance.
 
-That means no cost per question, no shopping list sent to an AI provider, and no invented prices. AI helped to build the app, but the app itself doesn't need it.
+That means no cost per question, no shopping list sent to an AI provider, and no invented prices.
 
 **Takeaway:** "Can we add AI?" and "Does this need AI?" are different questions.
 
@@ -114,6 +114,5 @@ A shopping list can say a lot about a home: what you eat, what you spend, who yo
 - **Say what you expected, not only what failed.** Explaining that I expected the list to arrive by itself is what led to real sync.
 - **Test the unhappy paths:** no signal, an old version, two devices, an empty field.
 - **Know the limits of your tests.** A simulated screen catches layout problems, but it isn't a real phone in a real supermarket.
-- **If you use AI to write code, keep asking questions.** It makes mistakes too, and someone has to notice them.
 
 You can find Lista Súper in [my portfolio](/portafolio/#projects). And I still have one question for you: *palta* or *aguacate*? 🥑
