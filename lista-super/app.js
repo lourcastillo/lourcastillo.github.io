@@ -112,7 +112,9 @@
   const credits = () => el('p', { className: 'credits' },
     `© ${2026} `,
     el('a', { href: 'https://www.psep.cl/', target: '_blank', rel: 'noopener noreferrer' }, 'psep.cl'),
-    '. Créditos por el desarrollo.');
+    '. Créditos por el desarrollo.',
+    el('br', {}),
+    'Diseño © 2026 Lourdes Castillo.');
 
   const offlineNote = () => (navigator.onLine === false
     ? el('p', { className: 'offline', role: 'status' }, 'Sin conexión. Puedes seguir usando tus listas: ' +

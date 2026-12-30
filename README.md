@@ -50,4 +50,4 @@ The hook is a safety net, not a guarantee: never put real passwords or keys in t
 ## Credits
 
 - The site is based on a Jekyll theme by François Monniot, under the [MIT License](LICENSE).
-- Lista Súper is © [psep.cl](https://www.psep.cl/).
+- Lista Súper is © 2026 [psep.cl](https://www.psep.cl/). Its design is © 2026 Lourdes Castillo. All rights reserved. The MIT License does not cover it: see [NOTICE](NOTICE).
