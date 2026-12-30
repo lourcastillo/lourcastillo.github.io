@@ -1,10 +1,9 @@
 # Busca fallas de seguridad en el código del sitio y en estos procesos.
 # Los resultados quedan en la pestaña Security.
+# Corre una vez por pull request y cada semana sobre main. No se repite al fusionar.
 name: CodeQL
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   schedule:

@@ -1,10 +1,10 @@
 # Comprueba que el sitio se puede construir antes de publicarlo.
 # No publica nada: de eso se encarga GitHub Pages.
+# Corre una vez por pull request. En main no se repite: al fusionar, GitHub Pages
+# vuelve a construir el sitio para publicarlo.
 name: Jekyll site CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
