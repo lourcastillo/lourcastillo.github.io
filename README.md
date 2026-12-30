@@ -39,11 +39,13 @@ bundle exec jekyll serve
 
 Then open <http://localhost:4000>.
 
-To check every commit for secrets, oversized files and syntax errors, turn on the included hook once:
+To check each commit for common types of passwords and keys, files over 10 MB, and YAML, JSON or front matter errors, turn on the included hook once:
 
 ```sh
 git config core.hooksPath .githooks
 ```
+
+The hook is a safety net, not a guarantee: never put real passwords or keys in this repository, because it is public.
 
 ## Credits
 
