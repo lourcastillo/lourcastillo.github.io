@@ -1,26 +1,26 @@
 ---
 layout: post-light-feature
 title: "The camera is yours: designing a fashion model's website"
-description: "From a page you read to a photo session you take part in: the creative process behind Cecilia Romero's website, explained in plain words."
+description: "From a page you read to a photo session you take part in: how I designed Cecilia Romero's website, explained in plain words."
 categories: articles
 date: 2026-12-29 21:00:00
 image:
         feature: camera-is-yours-cover.jpg
 ---
-Cecilia Romero is a Paraguayan fashion model who works internationally. Her website has one job: to help someone who has never met her decide whether to book her.
+I'm the designer of the website of Cecilia Romero, a Paraguayan fashion model who works internationally. The site has one job: to help someone who has never met her decide whether to book her.
 
-The first design did that job correctly. The version that is [online today](https://ceciliaromeromodel.com/) does something else as well: it hands you the camera. This article is about the steps in between, and what each one can teach you if you are designing a site for a person instead of a product.
+My first design did that job correctly. The version that is [online today](https://ceciliaromeromodel.com/) does something else as well: it hands you the camera. This article is about my steps in between, and what each one can teach you if you are designing a site for a person instead of a product.
 
 ## Start with the person who decides
 
-A casting director or a brand doesn't read a model's website the way a fan does. They have a question and little time. So the content follows the order of a decision:
+A casting director or a brand doesn't read a model's website the way a fan does. They have a question and little time. So I organized the content in the order of a decision:
 
 1. **The look.** Can I picture her in my project?
 2. **The facts.** Her agency, height, languages and where she is based.
 3. **The work.** Recent shows and selected credits.
 4. **The next step.** A media kit to share with the team, and a form to write to her.
 
-This order has more influence on the design than any color. It explains why the photographs open the page and why the biography, which is usually the first thing people write, comes later.
+This order had more influence on my design than any color. It explains why the photographs open the page and why the biography, which is usually the first thing people write, comes later.
 
 **Takeaway:** before you draw anything, write down the questions your visitor needs answered, in order.
 
@@ -28,31 +28,31 @@ This order has more influence on the design than any color. It explains why the 
 
 ![Three simplified sketches of the first screen: a paper-colored page with a portrait beside the name, a black page with a video, and a full-screen photograph with a viewfinder](/images/camera-is-yours-versions.jpg)
 
-**Version one was a printed page.** Warm paper background, a portrait beside the name, generous white space. It was elegant and easy to scan. It was also a layout that many portfolios share: text on one side, photo on the other.
+**Version one was a printed page.** I used a warm paper background, a portrait beside the name and generous white space. It was elegant and easy to scan. It was also a layout that many portfolios share: text on one side, photo on the other.
 
-**Version two was a stage.** The background turned black and a runway video played beside her name, without sound. Now there was movement, which matters when the work is walking. But the visitor was still in a seat, watching.
+**Version two was a stage.** I turned the background black and placed a runway video beside her name, playing without sound. Now there was movement, which matters when the work is walking. But the visitor was still in a seat, watching.
 
-**Version three is a photo session.** The photographs fill the screen in black and white, and her name stays in place while the looks change behind it. A viewfinder appears with a short invitation: *The camera is yours.*
+**Version three is a photo session.** Now the photographs fill the screen in black and white, and her name stays in place while the looks change behind it. A viewfinder appears with a short invitation: *The camera is yours.*
 
-**Takeaway:** a new version doesn't need to fix something broken. It can ask a better question. Here the question went from "How do we show her?" to "What can the visitor do?"
+**Takeaway:** a new version doesn't need to fix something broken. It can ask a better question. Mine went from "How do I show her?" to "What can the visitor do?"
 
 ## What never changed
 
-The three versions look different, but they are clearly the same project, because a few decisions stayed fixed:
+The three versions look different, but they are clearly the same project, because I kept a few decisions fixed:
 
 - **Two typefaces.** Bodoni Moda, with its strong contrast between thick and thin strokes, for names and titles. Jost, simple and geometric, for everything you need to read quickly.
 - **A short palette.** Paper, ink, black, ivory and a muted brass for small details.
 - **Room to breathe.** The empty space is part of the design, not space waiting to be filled.
 
-That base made it possible to be bold with the first screen without starting again each time.
+That base let me be bold with the first screen without starting again each time.
 
 **Takeaway:** decide early what will stay the same. It gives you freedom to experiment with the rest.
 
 ## Borrowing from the camera
 
-The idea of the session shaped the details. Each one comes from something a photographer already knows.
+The idea of the session shaped the details. Each one I added comes from something a photographer already knows.
 
-**Focus.** Cecilia and the place behind her are separate layers. As you scroll, one look goes out of focus and the next one becomes sharp. The movement means something: your attention is moving from one photograph to another.
+**Focus.** I treated Cecilia and the place behind her as separate layers. As you scroll, one look goes out of focus and the next one becomes sharp. The movement means something: your attention is moving from one photograph to another.
 
 **The shutter.** You can frame a photograph and take it. There is a flash, and the picture flies to a corner of the screen.
 
@@ -60,7 +60,7 @@ The idea of the session shaped the details. Each one comes from something a phot
 
 ![A contact sheet with five numbered frames showing dress forms, two of them circled, next to a message that includes the numbers of the chosen frames](/images/camera-is-yours-contact-sheet.jpg)
 
-Then comes the part that makes this more than a game. You can add your selection to the contact form, so the message says which looks caught your eye. A playful moment ends as useful information for a booking.
+Then comes the part that, for me, makes this more than a game. You can add your selection to the contact form, so the message says which looks caught your eye. A playful moment ends as useful information for a booking.
 
 **Takeaway:** a metaphor earns its place when it helps someone do something. If you can remove it and nothing is lost, it is decoration.
 
@@ -76,7 +76,7 @@ The screen size also changes the session. A computer has room for two looks side
 
 The site is available in 15 languages, from English and Italian to Japanese and Thai. One of them is Guaraní, *Avañe'ẽ*, which is spoken in Paraguay. In an international portfolio, it says where she comes from without a single extra sentence.
 
-Languages also test a design. Words get longer and buttons grow. Bodoni Moda and Jost don't include every alphabet, so some languages need other typefaces that keep a similar character. Even the language menu needs care: each language is written in its own script, so that people can recognize it.
+Languages also test a design. Words get longer and buttons grow. Bodoni Moda and Jost don't include every alphabet, so I needed other typefaces for some languages, with a similar character. Even the language menu needs care: each language is written in its own script, so that people can recognize it.
 
 **Takeaway:** test your layout with a long language and with a different alphabet before you call it finished.
 
@@ -100,4 +100,4 @@ You can try the session at [ceciliaromeromodel.com](https://ceciliaromeromodel.c
 
 ## Credits
 
-The website, its photographs and its content are © 2026 Cecilia Romero and their respective authors. The illustrations in this article are simplified drawings made to explain the ideas; they are not screenshots of the site.
+Website design: Lourdes Castillo. The content of the site is © 2026 Cecilia Romero, and the photographs belong to their respective authors. The illustrations in this article are simplified drawings made to explain the ideas; they are not screenshots of the site.
