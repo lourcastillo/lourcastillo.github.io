@@ -33,7 +33,7 @@ I'm Paraguayan and I live in Chile. From 1,550 kilometers away, I can't hold bac
   <div class="way">
     <b aria-hidden="true">2</b>
     <h3>GoFundMe campaign</h3>
-    <p>A campaign to support recovery in Paraguay.</p>
+    <p>“Support Recovery in Paraguay”, organized by Christine Folch in Chapel Hill, North Carolina. Its page says that donations support recovery teams that provide water, power and shelter for families.</p>
     <a class="btn" href="https://gofund.me/6f0ed694f">Help on GoFundMe</a>
     <small>gofund.me/6f0ed694f</small>
   </div>
@@ -109,7 +109,7 @@ Soy paraguaya y vivo en Chile. A 1.550 kilómetros no puedo frenar un río. Mi m
   <div class="way">
     <b aria-hidden="true">2</b>
     <h4>Campaña en GoFundMe</h4>
-    <p>Una campaña para apoyar la recuperación en Paraguay.</p>
+    <p>«Support Recovery in Paraguay», organizada por Christine Folch desde Chapel Hill, Carolina del Norte. Según su página, las donaciones sostienen equipos de recuperación que dan agua, electricidad y refugio a las familias.</p>
     <a class="btn" href="https://gofund.me/6f0ed694f">Ayudar en GoFundMe</a>
     <small>gofund.me/6f0ed694f</small>
   </div>
