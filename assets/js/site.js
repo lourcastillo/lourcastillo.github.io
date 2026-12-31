@@ -11,6 +11,14 @@
     menu.textContent = open ? 'Close' : 'Menu';
   });
 
+  // Pinned article: the header sticks right below the bar, whatever its height
+  var pin = $('pin-bar');
+  if (pin && window.ResizeObserver) {
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty('--pin', pin.offsetHeight + 'px');
+    }).observe(pin);
+  }
+
   // Home: find the bug
   if ($('hunt')) {
     var rounds = [

@@ -1,0 +1,13 @@
+{% comment %}
+  Pinned article: a bar that stays on screen on every page, on every reload and while you scroll.
+  It shows the article that has "pinned: true" at the top of its file in _posts.
+  To unpin it, delete that line. The bar, the block on the home page and the label disappear together.
+{% endcomment %}
+{% assign pin = site.posts | where: "pinned", true | first %}
+{% if pin %}
+<a class="pin-bar" id="pin-bar" href="{% if page.url != pin.url %}{{ pin.url | relative_url }}{% endif %}#two-ways-to-help">
+  <i class="flag-py" aria-hidden="true"></i>
+  <span class="pin-long">{{ pin.pin_text }}</span><span class="pin-short">{{ pin.pin_short }}</span>
+  <b>{{ pin.pin_action }}</b>
+</a>
+{% endif %}

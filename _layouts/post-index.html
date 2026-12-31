@@ -2,4 +2,5 @@
 layout: default
 ---
 <header class="page-top"><h1>{{ page.title }}</h1>{% if page.description %}<p class="lead">{{ page.description }}</p>{% endif %}</header>
-<div class="cards">{% for post in site.posts %}{% include card.html %}{% endfor %}</div>
+{% assign pinned = site.posts | where: "pinned", true %}{% assign rest = site.posts | where_exp: "p", "p.pinned != true" %}
+<div class="cards{% if pinned.size > 0 %} lead-cards{% endif %}">{% for post in pinned %}{% include card.html %}{% endfor %}{% for post in rest %}{% include card.html %}{% endfor %}</div>

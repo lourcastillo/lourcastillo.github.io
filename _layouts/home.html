@@ -1,6 +1,7 @@
 ---
 layout: default
 ---
+{% include pin-home.html %}
 <section class="hero">
   <div>
     <img class="face" src="{{ '/images/lour.jpg' | relative_url }}" alt="Portrait of Lour Castillo" width="132" height="132">
@@ -19,6 +20,6 @@ layout: default
 </section>
 <section class="block">
   <div class="block-top"><h2>Recent articles</h2><a href="{{ '/articles/' | relative_url }}">All articles</a></div>
-  <div class="cards lead-cards">{% for post in site.posts limit:3 %}{% include card.html %}{% endfor %}</div>
+  <div class="cards lead-cards">{% assign rest = site.posts | where_exp: "p", "p.pinned != true" %}{% for post in rest limit:3 %}{% include card.html %}{% endfor %}</div>
 </section>
 <a class="band" href="{{ '/portafolio/' | relative_url }}"><span>11+ years in test automation, data validation and software development.</span><b>Open my portfolio →</b></a>
