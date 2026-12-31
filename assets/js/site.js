@@ -21,7 +21,7 @@
 
   // Article videos: a big button over the picture. Without it, the first click only
   // works on the small triangle, because the video is not loaded until someone plays it
-  var videos = [].slice.call(document.querySelectorAll('.vids video'));
+  var videos = [].slice.call(document.querySelectorAll('.vids video, .film video'));
   videos.forEach(function (v) {
     var b = document.createElement('button');
     b.type = 'button';
