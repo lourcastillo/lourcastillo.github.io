@@ -8,7 +8,7 @@ layout: default
     <h1>{{ page.title }}</h1>
     {% if page.description %}<p class="lead">{{ page.description }}</p>{% endif %}
   </header>
-  {% if page.image.feature %}<img class="feature" src="{% if page.image.feature contains '://' %}{{ page.image.feature }}{% else %}{{ '/images/' | append: page.image.feature | relative_url }}{% endif %}" alt="">{% endif %}
+  {% if page.image.feature %}<img class="feature" src="{% if page.image.feature contains '://' %}{{ page.image.feature }}{% else %}{{ '/images/' | append: page.image.feature | relative_url }}{% endif %}" alt="{{ page.image.alt | escape }}">{% endif %}
   <div class="prose">{{ content }}</div>
   <p class="share">Share on <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ link | url_encode }}">LinkedIn</a> or <a href="https://twitter.com/intent/tweet?text={{ page.title | url_encode }}&amp;url={{ link | url_encode }}">Twitter</a></p>
 </article>

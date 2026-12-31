@@ -1,0 +1,13 @@
+{% comment %} Pinned article: first block of the home page. See pin-bar.html {% endcomment %}
+{% assign pin = site.posts | where: "pinned", true | first %}
+{% if pin %}
+<section class="pin" aria-labelledby="pin-title">
+  <img src="{{ '/images/' | append: pin.image.feature | relative_url }}" alt="{{ pin.image.alt | escape }}" width="1600" height="720">
+  <div>
+    <p class="tag">Pinned</p>
+    <h2 id="pin-title"><a href="{{ pin.url | relative_url }}">{{ pin.title }}</a></h2>
+    <p>{{ pin.description }}</p>
+    <p class="btns"><a class="btn" href="{{ pin.url | relative_url }}#two-ways-to-help">{{ pin.pin_action }}</a><a class="btn ghost" href="{{ pin.url | relative_url }}#video">Watch the video</a></p>
+  </div>
+</section>
+{% endif %}
