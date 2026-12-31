@@ -218,4 +218,4 @@ html:has(.pin-bar){--pin:48px}
 .film .vid-play::before{position:absolute;left:5.7%;top:calc((100% + 64px)*.59);width:72px;height:72px;background-size:34px}
 .film-tall .vid-play::before{left:7.4%;top:calc((100% + 64px)*.755)}
 @media(min-width:861px){.prose .yr,.prose .film{width:min(1100px,calc(100vw - 57px))}.yr figcaption,.film figcaption,.yr-line{max-width:68ch}}
-@media(max-width:640px){.film-wide{display:none}.film-tall{display:block}.prose pre{font-size:.8rem;padding:16px}.prose .yr-line{min-height:6.6em}}
+@media(max-width:640px){.film-wide{display:none}.film-tall{display:block}.prose pre{font-size:.8rem;padding:16px}.prose .yr-line{min-height:6.6em}.yr-line code{font-size:.8rem}}
