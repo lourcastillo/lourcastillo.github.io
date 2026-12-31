@@ -192,3 +192,30 @@ html:has(.pin-bar){--pin:48px}
 .prose>section h2{margin-top:1em;font-size:1.8rem}
 .prose>section h3{margin-top:2em}
 @media(max-width:560px){.vids{max-width:340px}}
+
+/* Article: 365 passed */
+.prose pre{background:var(--tile);border:1px solid var(--line);border-radius:18px;padding:18px 22px;overflow-x:auto;font:400 .92rem/1.7 var(--mono)}
+.prose code{font-family:var(--mono);font-size:.92em}
+.prose pre,.prose pre *{font-variant-ligatures:none}
+.yr figcaption,.film figcaption{margin-top:14px;font-size:1rem;color:var(--muted)}
+.prose details{border:1px solid var(--line);border-radius:18px;padding:14px 20px}
+.prose summary{cursor:pointer;font-weight:600}
+.prose summary:focus-visible{outline:3px solid var(--lime);outline-offset:6px;border-radius:6px}
+.prose details p{margin-top:12px;color:var(--muted)}
+.yr img[hidden]{display:none}
+.yr img{width:100%;border:1px solid var(--line)}
+.yr-stage{position:relative;height:clamp(440px,54vw,600px);border:1px solid var(--line);border-radius:28px;overflow:hidden;background:radial-gradient(ellipse 70% 75% at 50% 45%,#1f2714,var(--bg) 75%)}
+.yr-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.prose .yr-line{min-height:5.4em;margin-top:18px;line-height:1.6}
+.yr-line code{display:block;color:var(--lime);font-size:.95rem;white-space:pre-wrap}
+.yr .btns,.yr-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.film video{display:block;width:100%;height:auto;border-radius:28px;border:1px solid var(--line);background:var(--tile)}
+.film-wide,.film-tall{position:relative}
+.film-wide video{aspect-ratio:16/9}
+.film-tall video{aspect-ratio:9/16}
+.film-tall{display:none}
+.film .vid-play{bottom:64px;aspect-ratio:auto;border-radius:28px 28px 0 0}
+.film .vid-play::before{position:absolute;left:5.7%;top:calc((100% + 64px)*.59);width:72px;height:72px;background-size:34px}
+.film-tall .vid-play::before{left:7.4%;top:calc((100% + 64px)*.755)}
+@media(min-width:861px){.prose .yr,.prose .film{width:min(1100px,calc(100vw - 57px))}.yr figcaption,.film figcaption,.yr-line{max-width:68ch}}
+@media(max-width:640px){.film-wide{display:none}.film-tall{display:block}.prose pre{font-size:.8rem;padding:16px}.prose .yr-line{min-height:6.6em}}
