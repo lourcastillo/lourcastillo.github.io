@@ -19,6 +19,22 @@
     }).observe(pin);
   }
 
+  // Article videos: a big button over the picture. Without it, the first click only
+  // works on the small triangle, because the video is not loaded until someone plays it
+  var videos = [].slice.call(document.querySelectorAll('.vids video'));
+  videos.forEach(function (v) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vid-play';
+    b.setAttribute('aria-label', 'Play. ' + v.getAttribute('aria-label'));
+    b.addEventListener('click', function () { v.play(); v.focus({ preventScroll: true }); });
+    v.addEventListener('play', function () {
+      b.remove();
+      videos.forEach(function (other) { if (other !== v) other.pause(); });
+    });
+    v.parentNode.insertBefore(b, v.nextSibling);
+  });
+
   // Home: find the bug
   if ($('hunt')) {
     var rounds = [
