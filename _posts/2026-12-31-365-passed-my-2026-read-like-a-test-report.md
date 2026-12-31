@@ -75,7 +75,7 @@ If you judged my year by that page, you would say that I woke up nine days ago. 
 In December, three things arrived almost at the same time:
 
 - **This website** came back [after more than four years](/articles/hello-again-world-redesigning-my-website) without a new article.
-- **Lista Súper** is [a grocery list app](/articles/designing-lista-super-a-grocery-list-app) guided by an avocado in a hat.
+- **Lista Súper** is [a grocery list app](/articles/designing-lista-super-a-grocery-list-app) guided by an avocado in a hat. It is a collaboration with [psep.cl](https://www.psep.cl/), and my part was the design.
 - **A fashion model's website** [hands you the camera](/articles/the-camera-is-yours-designing-a-fashion-model-website), in 15 languages.
 
 From the outside, it looks like a sprint. From the inside, it was a long line of dots that finally reached the end of the row.
@@ -87,7 +87,7 @@ From the outside, it looks like a sprint. From the inside, it was a long line of
 A report without a single problem makes a tester suspicious. These are three of mine, and all of them are public:
 
 - **The wrong folder.** On December 22, I uploaded the new design of this website as a zip file at 16:02. At 16:19, I tried again with a folder called `site-redesign (1)`. It reached the right place at 16:34, on the fourth try. The name of that folder is still in the history.
-- **The word "null".** It appeared above my shopping lists. I fixed it, published the fix and still saw it, because my device was opening an old copy.
+- **The word "null".** It appeared above my shopping lists. The fix was published and I still saw it, because my device was opening an old copy.
 - **The paint.** I gave this whole website new colors. A few days later I had a new logo that didn't match them, so I painted it again.
 
 In testing, this is called a *rerun*. It counts as passed, and the report says how many there were.
